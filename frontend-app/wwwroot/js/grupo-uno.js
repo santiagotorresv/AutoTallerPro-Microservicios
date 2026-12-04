@@ -71,6 +71,16 @@
         }
     });
 
+    document.addEventListener("focusout", evento => {
+        if (evento.target.matches("input[data-recortar]")) {
+            evento.target.value = evento.target.value.trim();
+        }
+    });
+
+    document.addEventListener("submit", evento => {
+        evento.target.querySelectorAll("input[data-recortar]").forEach(campo => { campo.value = campo.value.trim(); });
+    }, true);
+
     document.addEventListener("submit", async evento => {
         const formulario = evento.target.closest("form[data-crud-form]");
         if (!formulario) return;

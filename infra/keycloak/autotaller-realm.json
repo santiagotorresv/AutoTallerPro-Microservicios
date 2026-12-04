@@ -124,7 +124,8 @@
         "phone"
       ],
       "redirectUris": [
-        "http://127.0.0.1:5105/signin-oidc"
+        "http://127.0.0.1:5105/signin-oidc",
+        "http://127.0.0.1:5105/"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",

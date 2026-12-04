@@ -2,7 +2,8 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace AutoTallerPro.Usuarios.Domain.Resultados;
 
-public sealed record ErrorResultado(ErrorUsuarios Codigo, int? SegundosEspera = null);
+public sealed record ErrorResultado(ErrorUsuarios Codigo, int? SegundosEspera = null,
+    IReadOnlyDictionary<string, string[]>? ErroresCampos = null);
 
 public sealed class Resultado
 {

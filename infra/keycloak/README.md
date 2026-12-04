@@ -64,10 +64,10 @@ docker compose up -d --no-deps --no-build --wait keycloak
 node infra/keycloak/configurar-usuarios-admin.cjs --tema
 ```
 
-El configurador comprueba que Keycloak descubrió el tema y actualiza solo
-el tema de login y el idioma del realm. Conserva los usuarios, los clientes,
-los flujos existentes y la opción de recuperación que tenga el realm. Se
-puede volver a ejecutar sobre el mismo realm.
+El configurador comprueba que Keycloak descubrió el tema y activa el idioma
+del realm. También agrega el inicio del Frontend a las URI permitidas de
+`autotaller-frontend`, conservando sus demás URI, credenciales y flujos.
+Se puede volver a ejecutar sobre el mismo realm.
 
 Para comprobar la integración de P5, abre Inicio en
 `http://127.0.0.1:5105/` sin sesión. El enlace **Iniciar sesión** apunta a
@@ -202,14 +202,22 @@ apunten al DNS interno. El loopback de un contenedor apunta a ese contenedor.
 3. En **Credentials → Credential Reset**, selecciona ambas acciones y envíalas
    por correo. La operación oficial equivalente es
    `PUT /admin/realms/autotaller/users/{id}/execute-actions-email` con cuerpo
-   JSON `["VERIFY_EMAIL","UPDATE_PASSWORD"]`. El envío puede hacerse sin
-   redirección de aplicación mientras Razor aún no participa.
+   JSON `["VERIFY_EMAIL","UPDATE_PASSWORD"]`. Usuarios especifica
+   `client_id=autotaller-frontend` y `redirect_uri=http://127.0.0.1:5105/`
+   al enviar o reenviar una invitación.
 4. Abre el mensaje en Mailpit o en el buzón autorizado según el SMTP activo.
    Sigue el enlace desde una sesión de navegador en la computadora anfitriona,
    separada de la consola administrativa. Confirma la
    invitación y escribe la contraseña que elija el destinatario. Comprueba
-   que el correo quede verificado, las dos acciones se completen y la cuenta
-   inicie sesión al usar su nueva contraseña.
+   que el correo quede verificado y aparezca **Volver a AutoTaller Pro**.
+   Ese enlace abre Inicio y, si hace falta, comienza un nuevo login OIDC.
+   Enlaces emitidos antes del cambio conservan su destino original. Si aún
+   quedan acciones pendientes, reenvía la invitación desde Gestión de Usuarios.
+
+La URI de retorno se configura en el servidor mediante
+`KeycloakAdmin:RetornoInvitacion` en Usuarios.Api. Debe coincidir con la URI
+de Inicio autorizada en el cliente de Keycloak. El retorno de invitación
+apunta a Inicio y el callback de OIDC sigue siendo `/signin-oidc`.
 
 La acción entrega un enlace temporal de Keycloak. El administrador crea la
 cuenta y selecciona el rol. La contraseña se establece en Keycloak por el

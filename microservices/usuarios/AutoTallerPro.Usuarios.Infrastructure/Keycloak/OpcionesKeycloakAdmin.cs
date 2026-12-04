@@ -9,6 +9,20 @@ public sealed class OpcionesKeycloakAdmin
     public string? ClientId { get; set; }
     public string? ClientSecret { get; set; }
     public bool PermitirHttpLocal { get; set; }
+    public string? RetornoInvitacion { get; set; }
+
+    internal Uri ObtenerRetornoInvitacion(string operacion)
+    {
+        if (!Uri.TryCreate(RetornoInvitacion, UriKind.Absolute, out var uri)
+            || uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0 || uri.AbsolutePath != "/"
+            || (uri.Scheme != Uri.UriSchemeHttps
+                && !(PermitirHttpLocal && uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)))
+        {
+            throw new OperacionIdentidadException(operacion, ErrorIdentidad.Configuracion);
+        }
+
+        return uri;
+    }
 
     internal Uri ObtenerBase(string operacion)
     {

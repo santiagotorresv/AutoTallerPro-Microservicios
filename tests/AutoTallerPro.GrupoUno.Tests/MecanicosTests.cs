@@ -1,5 +1,6 @@
 using AutoTallerPro.Mecanicos.Application;
 using AutoTallerPro.Mecanicos.Application.CasosDeUso;
+using AutoTallerPro.Mecanicos.Domain;
 using AutoTallerPro.Mecanicos.Domain.Resultados;
 namespace AutoTallerPro.GrupoUno.Tests;
 public sealed class MecanicosTests
@@ -15,10 +16,12 @@ public sealed class MecanicosTests
     [Fact] public async Task ActualizarInvalidoNoModifica() { var creado = (await Servicio.GuardarAsync(null, Valido(), default)).Valor; Assert.False((await Servicio.GuardarAsync(creado.Id, Valido() with { Nombres = "" }, default)).EsExitoso); Assert.Equal(1, memoria.Escrituras); }
     [Fact] public async Task BitacoraGuardaQuienRegistraYQuienModifica()
     {
-        var creado = (await Servicio.GuardarAsync(null, Valido(), default, "ana.admin")).Valor;
-        var editado = (await Servicio.GuardarAsync(creado.Id, Valido(apellidos: "López"), default, "luis.recepcion")).Valor;
-        Assert.Equal(("ana.admin", "luis.recepcion"), (editado.UsuarioRegistro, editado.UsuarioActualizacion));
-        Assert.Equal("luis.recepcion", memoria.Datos[creado.Id].UsuarioActualizacion);
+        var autor = new IdentidadAuditoria(TokensPrueba.Emisor, "sujeto-autor");
+        var editor = new IdentidadAuditoria(TokensPrueba.Emisor, "sujeto-editor");
+        var creado = (await Servicio.GuardarAsync(null, Valido(), default, autor)).Valor;
+        var editado = (await Servicio.GuardarAsync(creado.Id, Valido(apellidos: "López"), default, editor)).Valor;
+        Assert.Equal((autor, editor), (editado.ActorRegistro, editado.ActorActualizacion));
+        Assert.Equal(editor, memoria.Datos[creado.Id].ActorActualizacion);
     }
     [Fact] public async Task AusenteDevuelveNoEncontrado() { var r = await Servicio.ObtenerAsync("0123456789abcdef01234567", default); Assert.Equal(TipoError.NoEncontrado, r.Error!.Tipo); }
     [Theory] [InlineData("invalido")] [InlineData("")] [InlineData("00000000-0000-0000-0000-000000000000")]

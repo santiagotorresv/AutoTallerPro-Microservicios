@@ -23,12 +23,14 @@ public sealed class ServiciosTests
     [Fact] public async Task ActualizarInvalidoNoModifica() { var id = await Categoria(); var creado = (await Servicio.GuardarAsync(null, new(id, "Lavado", null, 10, null), default)).Valor; Assert.False((await Servicio.GuardarAsync(creado.Id, new(id, "", null, 10, null), default)).EsExitoso); Assert.Equal(1, servicios.Escrituras); }
     [Fact] public async Task BitacoraGuardaQuienRegistraYQuienModifica()
     {
-        var categoria = (await Categorias.GuardarAsync(null, new("Mantenimiento", null), default, "ana.admin")).Valor;
-        var categoriaEditada = (await Categorias.GuardarAsync(categoria.Id, new("Mantenimiento general", null), default, "luis.recepcion")).Valor;
-        Assert.Equal(("ana.admin", "luis.recepcion"), (categoriaEditada.UsuarioRegistro, categoriaEditada.UsuarioActualizacion));
-        var servicio = (await Servicio.GuardarAsync(null, new(categoria.Id, "Lavado", null, 10, null), default, "ana.admin")).Valor;
-        var servicioEditado = (await Servicio.GuardarAsync(servicio.Id, new(categoria.Id, "Lavado completo", null, 20, null), default, "luis.recepcion")).Valor;
-        Assert.Equal(("ana.admin", "luis.recepcion"), (servicioEditado.UsuarioRegistro, servicioEditado.UsuarioActualizacion));
+        var autor = new IdentidadAuditoria(TokensPrueba.Emisor, "sujeto-autor");
+        var editor = new IdentidadAuditoria(TokensPrueba.Emisor, "sujeto-editor");
+        var categoria = (await Categorias.GuardarAsync(null, new("Mantenimiento", null), default, autor)).Valor;
+        var categoriaEditada = (await Categorias.GuardarAsync(categoria.Id, new("Mantenimiento general", null), default, editor)).Valor;
+        Assert.Equal((autor, editor), (categoriaEditada.ActorRegistro, categoriaEditada.ActorActualizacion));
+        var servicio = (await Servicio.GuardarAsync(null, new(categoria.Id, "Lavado", null, 10, null), default, autor)).Valor;
+        var servicioEditado = (await Servicio.GuardarAsync(servicio.Id, new(categoria.Id, "Lavado completo", null, 20, null), default, editor)).Valor;
+        Assert.Equal((autor, editor), (servicioEditado.ActorRegistro, servicioEditado.ActorActualizacion));
     }
     [Fact] public async Task AusenteDevuelveNoEncontrado() { var r = await Servicio.ObtenerAsync(Guid.NewGuid(), default); Assert.Equal(TipoError.NoEncontrado, r.Error!.Tipo); }
     [Fact] public async Task EliminarValidoRetiraRegistro() { var id = await Categoria(); var creado = (await Servicio.GuardarAsync(null, new(id, "Lavado", null, 10, null), default)).Valor; Assert.True((await Servicio.EliminarAsync(creado.Id, default)).EsExitoso); Assert.Empty(servicios.Datos); }

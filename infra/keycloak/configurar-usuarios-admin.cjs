@@ -59,6 +59,11 @@ async function configurar() {
         return respuesta;
     }
     const leer = async ruta => (await solicitar(ruta)).json();
+    const buscarCliente = async id => {
+        const clientes = await leer('/clients?clientId=' + encodeURIComponent(id));
+        exigir(clientes.length < 2, 'Cliente ambiguo: ' + id);
+        return clientes[0];
+    };
     if (tema) {
         const info = await (await solicitar('/admin/serverinfo', 'GET', undefined, [200], base)).json();
         exigir(info.themes?.login?.some(actual => actual.name === realm.loginTheme),
@@ -75,6 +80,17 @@ async function configurar() {
             && actual.defaultLocale === configuracion.defaultLocale;
         if (!coincide(await leer(''))) await solicitar('', 'PUT', configuracion, [204]);
         exigir(coincide(await leer('')), 'Keycloak no confirmó el tema y el idioma solicitados.');
+        const cliente = await buscarCliente('autotaller-frontend');
+        exigir(cliente?.enabled, 'El cliente del Frontend debe estar habilitado.');
+        const destino = realm.clients.find(actual => actual.clientId === cliente.clientId).redirectUris
+            .find(uri => new URL(uri).pathname === '/');
+        const rutaCliente = '/clients/' + cliente.id;
+        const redirecciones = cliente.redirectUris ?? [];
+        if (!redirecciones.includes(destino)) {
+            await solicitar(rutaCliente, 'PUT', { redirectUris: [...redirecciones, destino] }, [204]);
+        }
+        exigir((await leer(rutaCliente)).redirectUris?.includes(destino), 'Keycloak no confirmó el retorno de las invitaciones.');
+        console.log('Retorno de invitaciones habilitado para AutoTaller Pro.');
         console.log('Tema de inicio de sesión activo: ' + realm.loginTheme + ' (' + realm.defaultLocale + ').');
         return;
     }
@@ -91,11 +107,6 @@ async function configurar() {
         return;
     }
 
-    const buscarCliente = async id => {
-        const clientes = await leer('/clients?clientId=' + id);
-        exigir(clientes.length < 2, 'Cliente ambiguo: ' + id);
-        return clientes[0];
-    };
     const crear = (ruta, datos) => solicitar(ruta, 'POST', datos, [201]);
     const escribir = (ruta, metodo, datos) => solicitar(ruta, metodo, datos, [204]);
 

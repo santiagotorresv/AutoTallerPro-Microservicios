@@ -73,6 +73,12 @@ public sealed class KeycloakIdentidadesCliente(
                 campoEnConflicto: await LeerCampoEnConflictoAsync(respuesta, cancellationToken));
         }
 
+        if (respuesta.StatusCode == HttpStatusCode.BadRequest)
+        {
+            throw new OperacionIdentidadException(operacion, ErrorIdentidad.SolicitudRechazada, 400,
+                erroresCampos: await LeerErroresPerfilAsync(respuesta, cancellationToken));
+        }
+
         TransporteKeycloak.ExigirEstado(respuesta, HttpStatusCode.Created, operacion, true);
 
         var uriSolicitud = DireccionAdmin(opciones.ObtenerBase(operacion), "users");
@@ -162,7 +168,7 @@ public sealed class KeycloakIdentidadesCliente(
             null, cancellationToken);
 
     public Task SolicitarInvitacionAsync(string id, CancellationToken cancellationToken = default) =>
-        EscribirAsync(HttpMethod.Put, RutaUsuario(id) + "/execute-actions-email", nameof(SolicitarInvitacionAsync),
+        EscribirAsync(HttpMethod.Put, RutaInvitacion(id), nameof(SolicitarInvitacionAsync),
             AccionesInvitacion, cancellationToken);
 
     public Task SolicitarInvitacionAsync(string id, IReadOnlyList<AccionInvitacion> acciones,
@@ -172,8 +178,15 @@ public sealed class KeycloakIdentidadesCliente(
         {
             throw new ArgumentException("Indica las acciones de invitación pendientes.", nameof(acciones));
         }
-        return EscribirAsync(HttpMethod.Put, RutaUsuario(id) + "/execute-actions-email", nameof(SolicitarInvitacionAsync),
+        return EscribirAsync(HttpMethod.Put, RutaInvitacion(id), nameof(SolicitarInvitacionAsync),
             acciones.Select(accion => accion.ToString()).Distinct().ToArray(), cancellationToken);
+    }
+
+    private string RutaInvitacion(string id)
+    {
+        var destino = opciones.ObtenerRetornoInvitacion(nameof(SolicitarInvitacionAsync));
+        return RutaUsuario(id) + "/execute-actions-email?client_id=autotaller-frontend&redirect_uri="
+            + Uri.EscapeDataString(destino.AbsoluteUri);
     }
 
     public async Task<IReadOnlyList<string>> ObtenerGruposAsync(string id, CancellationToken cancellationToken = default)
@@ -257,6 +270,51 @@ public sealed class KeycloakIdentidadesCliente(
             1 => Convertir(usuarios[0], operacion),
             _ => throw new OperacionIdentidadException(operacion, ErrorIdentidad.RespuestaInvalida)
         };
+    }
+
+    private static async Task<IReadOnlyDictionary<string, string[]>?> LeerErroresPerfilAsync(
+        HttpResponseMessage respuesta, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var rechazo = await respuesta.Content.ReadFromJsonAsync<JsonElement>(cancellationToken);
+            var errores = new Dictionary<string, string[]>();
+            if (rechazo.ValueKind == JsonValueKind.Object)
+            {
+                if (rechazo.TryGetProperty("errors", out var lista) && lista.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var error in lista.EnumerateArray())
+                    {
+                        Agregar(error);
+                    }
+                }
+                else
+                {
+                    Agregar(rechazo);
+                }
+            }
+            return errores;
+
+            void Agregar(JsonElement error)
+            {
+                if (error.ValueKind != JsonValueKind.Object || !error.TryGetProperty("field", out var campo)
+                    || campo.ValueKind != JsonValueKind.String || !error.TryGetProperty("errorMessage", out var regla)
+                    || regla.ValueKind != JsonValueKind.String)
+                {
+                    return;
+                }
+
+                var nombre = campo.GetString() switch { "firstName" => "nombre", "lastName" => "apellido", _ => null };
+                if (nombre is not null && regla.GetString() == "error-person-name-invalid-character")
+                {
+                    errores[nombre] = [$"El {nombre} contiene caracteres no permitidos. Retire símbolos como <, > o !."];
+                }
+            }
+        }
+        catch (Exception error) when (error is JsonException or NotSupportedException)
+        {
+            return null;
+        }
     }
 
     private static async Task<CampoIdentidad?> LeerCampoEnConflictoAsync(

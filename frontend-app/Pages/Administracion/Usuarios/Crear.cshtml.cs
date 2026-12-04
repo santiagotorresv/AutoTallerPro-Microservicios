@@ -64,7 +64,12 @@ public sealed class CrearModel(ClienteUsuarios cliente, ReintentosUsuarios reint
             return RedirectToPage("./Index");
         }
 
-        Error = respuesta.Mensaje;
+        if (respuesta.Estado == 400 && respuesta.ErroresCampos is { } errores)
+        {
+            AgregarErrores(errores, "nombre", nameof(UsuarioCreateInput.Nombre));
+            AgregarErrores(errores, "apellido", nameof(UsuarioCreateInput.Apellido));
+        }
+        Error = ModelState.IsValid ? respuesta.Mensaje : null;
         Reintento = respuesta.ConservarClave ? reintentos.Guardar(User, "alta", Clave, Input)
             : respuesta.Estado is 401 or 403 ? Reintento : null;
         ModelState.Remove(nameof(Reintento));
@@ -74,6 +79,17 @@ public sealed class CrearModel(ClienteUsuarios cliente, ReintentosUsuarios reint
         }
 
         return Page();
+    }
+
+    private void AgregarErrores(IReadOnlyDictionary<string, string[]> errores, string campo, string propiedad)
+    {
+        if (errores.TryGetValue(campo, out var mensajes))
+        {
+            foreach (var mensaje in mensajes)
+            {
+                ModelState.AddModelError($"{nameof(Input)}.{propiedad}", mensaje);
+            }
+        }
     }
 
     private void NuevaClave()

@@ -28,7 +28,7 @@ public sealed class VehiculoServicio(IVehiculoRepositorio repositorio, IClienteR
         return entidad is null ? Resultado<Vehiculo>.Fallo("vehiculo.ausente", "No se encontró el registro.", TipoError.NoEncontrado) : Resultado<Vehiculo>.Exito(entidad);
     }
     // usuario: quien realiza la operación (bitácora); el registro conserva a quien lo creó.
-    public async Task<Resultado<Vehiculo>> GuardarAsync(Guid? id, DatosVehiculo datos, CancellationToken ct, string? usuario = null)
+    public async Task<Resultado<Vehiculo>> GuardarAsync(Guid? id, DatosVehiculo datos, CancellationToken ct, IdentidadAuditoria? actor = null)
     {
         Vehiculo? anterior = null;
         if (id.HasValue)
@@ -38,7 +38,8 @@ public sealed class VehiculoServicio(IVehiculoRepositorio repositorio, IClienteR
             anterior = consulta.Valor;
         }
         var resultado = Vehiculo.Crear(id ?? Guid.NewGuid(), datos.ClienteId, datos.Placa, datos.Marca, datos.Modelo, datos.Anio, datos.Color, datos.Activo, anterior?.FechaRegistro, esPlacaExtranjera: datos.EsPlacaExtranjera,
-            usuarioRegistro: anterior is null ? usuario : anterior.UsuarioRegistro, usuarioActualizacion: usuario);
+            usuarioRegistro: anterior?.UsuarioRegistro, usuarioActualizacion: anterior?.UsuarioActualizacion,
+            actorRegistro: anterior is null ? actor : anterior.ActorRegistro, actorActualizacion: actor ?? anterior?.ActorActualizacion);
         if (!resultado.EsExitoso) return resultado;
         var relacionado = await relacionados.ObtenerAsync(datos.ClienteId, ct);
         if (relacionado is null) return Resultado<Vehiculo>.Fallo("vehiculo.relacion", "No se encontró el registro relacionado.", TipoError.NoEncontrado);

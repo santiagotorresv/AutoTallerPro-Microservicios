@@ -21,18 +21,19 @@ internal static class TokensPrueba
     internal const string Emisor = "http://127.0.0.1:8180/realms/autotaller";
     private static readonly RSA rsa = RSA.Create(2048);
     internal static readonly RsaSecurityKey Clave = new(rsa) { KeyId = "pruebas-grupo-1" };
-    internal static string Crear(string rol = "Administrador", string emisor = Emisor, string audiencia = "autotaller-api", string tipo = "Bearer", bool expirado = false, bool firmaAjena = false)
+    internal static string Crear(string rol = "Administrador", string emisor = Emisor, string audiencia = "autotaller-api", string tipo = "Bearer", bool expirado = false, bool firmaAjena = false, string? sujeto = "usuario-prueba", string username = "prueba")
     {
         var ahora = DateTimeOffset.UtcNow;
         var payload = new Dictionary<string, object>
         {
-            ["iss"] = emisor, ["aud"] = audiencia, ["typ"] = tipo, ["sub"] = "usuario-prueba",
-            ["preferred_username"] = "prueba", ["iat"] = ahora.AddMinutes(-10).ToUnixTimeSeconds(),
+            ["iss"] = emisor, ["aud"] = audiencia, ["typ"] = tipo,
+            ["preferred_username"] = username, ["iat"] = ahora.AddMinutes(-10).ToUnixTimeSeconds(),
             ["nbf"] = ahora.AddMinutes(-10).ToUnixTimeSeconds(),
             ["exp"] = (expirado ? ahora.AddMinutes(-1) : ahora.AddMinutes(10)).ToUnixTimeSeconds(),
             ["realm_access"] = new { roles = new[] { rol } },
             ["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"] = "Administrador"
         };
+        if (sujeto is not null) payload["sub"] = sujeto;
         using var ajena = RSA.Create(2048);
         return new JsonWebTokenHandler().CreateToken(JsonSerializer.Serialize(payload), new SigningCredentials(firmaAjena ? new RsaSecurityKey(ajena) : Clave, SecurityAlgorithms.RsaSha256));
     }
@@ -69,7 +70,7 @@ public sealed class SeguridadHttpTests
     public async Task RechazaTokensInvalidosYRolesFalsificados(string modulo)
     {
         using var fabrica = CrearFabrica(modulo); using var cliente = fabrica.Cliente;
-        foreach (var token in new[] { "invalido", TokensPrueba.Crear(emisor: "https://otro.example"), TokensPrueba.Crear(audiencia: "otra"), TokensPrueba.Crear(tipo: "ID"), TokensPrueba.Crear(expirado: true), TokensPrueba.Crear(firmaAjena: true) })
+        foreach (var token in new[] { "invalido", TokensPrueba.Crear(emisor: "https://otro.example"), TokensPrueba.Crear(audiencia: "otra"), TokensPrueba.Crear(tipo: "ID"), TokensPrueba.Crear(expirado: true), TokensPrueba.Crear(firmaAjena: true), TokensPrueba.Crear(sujeto: null) })
         {
             cliente.DefaultRequestHeaders.Authorization = new("Bearer", token);
             Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync(fabrica.Ruta)).StatusCode);
@@ -85,12 +86,20 @@ public sealed class SeguridadHttpTests
         var creado = await cliente.PostAsJsonAsync("/clientes", datos);
         Assert.Equal(HttpStatusCode.Created, creado.StatusCode);
         var entidad = await creado.Content.ReadFromJsonAsync<JsonElement>(); var id = entidad.GetProperty("id").GetString();
-        Assert.Equal("prueba", entidad.GetProperty("usuarioRegistro").GetString());
+        Assert.Equal(JsonValueKind.Null, entidad.GetProperty("usuarioRegistro").ValueKind);
+        var actor = entidad.GetProperty("actorRegistro");
+        Assert.Equal("usuario-prueba", actor.GetProperty("sujeto").GetString());
+        Assert.Equal(TokensPrueba.Emisor, actor.GetProperty("emisor").GetString());
         Assert.Equal($"/api/clientes-vehiculos/clientes/{id}", creado.Headers.Location!.ToString());
         Assert.Equal(HttpStatusCode.Conflict, (await cliente.PostAsJsonAsync("/clientes", datos)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await cliente.PostAsJsonAsync("/clientes", datos with { nombre = "" })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync($"/clientes/{Guid.NewGuid()}")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await cliente.PutAsJsonAsync($"/clientes/{id}", datos with { nombre = "Cliente actualizado" })).StatusCode);
+        cliente.DefaultRequestHeaders.Authorization = new("Bearer", TokensPrueba.Crear(username: "otro-username"));
+        using var editado = await cliente.PutAsJsonAsync($"/clientes/{id}", datos with { nombre = "Cliente actualizado" });
+        Assert.Equal(HttpStatusCode.OK, editado.StatusCode);
+        var actualizacion = (await editado.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("actorActualizacion");
+        Assert.Equal("usuario-prueba", actualizacion.GetProperty("sujeto").GetString());
+        Assert.Equal(TokensPrueba.Emisor, actualizacion.GetProperty("emisor").GetString());
         Assert.Equal(HttpStatusCode.OK, (await cliente.DeleteAsync($"/clientes/{id}")).StatusCode);
     }
     [Fact] public async Task MongoIdInvalidoDevuelve400()

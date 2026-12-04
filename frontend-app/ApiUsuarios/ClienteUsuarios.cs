@@ -97,14 +97,14 @@ public sealed class ClienteUsuarios(HttpClient http, IHttpContextAccessor acceso
                 return new(default, 0, null, Mensaje(0, null, null));
             }
 
-            var (codigo, titulo) = await LeerProblemaAsync(respuesta, cancelacion);
+            var (codigo, titulo, erroresCampos) = await LeerProblemaAsync(respuesta, cancelacion);
             var retryAfter = respuesta.Headers.RetryAfter;
             var restante = retryAfter?.Delta ??
                 (retryAfter?.Date is { } fecha ? fecha - DateTimeOffset.UtcNow : (TimeSpan?)null);
             int? espera = restante is { } tiempo
                 ? (int)Math.Clamp(Math.Ceiling(tiempo.TotalSeconds), 0, int.MaxValue)
                 : estado == 429 ? 120 : null;
-            return new(default, estado, codigo, Mensaje(estado, codigo, titulo, espera), espera);
+            return new(default, estado, codigo, Mensaje(estado, codigo, titulo, espera), espera, erroresCampos);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
@@ -112,22 +112,36 @@ public sealed class ClienteUsuarios(HttpClient http, IHttpContextAccessor acceso
         }
     }
 
-    private static async Task<(string? Codigo, string? Titulo)> LeerProblemaAsync(
+    private static async Task<(string? Codigo, string? Titulo, IReadOnlyDictionary<string, string[]>? ErroresCampos)> LeerProblemaAsync(
         HttpResponseMessage respuesta, CancellationToken cancelacion)
     {
         if (respuesta.Content.Headers.ContentType?.MediaType?.Contains("json") != true)
         {
-            return (null, null);
+            return (null, null, null);
         }
 
         try
         {
             var problema = await respuesta.Content.ReadFromJsonAsync<JsonElement>(cancelacion);
-            return (Texto(problema, "code"), Texto(problema, "title"));
+            var errores = new Dictionary<string, string[]>();
+            if (problema.ValueKind == JsonValueKind.Object && problema.TryGetProperty("errors", out var campos)
+                && campos.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var campo in campos.EnumerateObject())
+                {
+                    if (campo.Value.ValueKind == JsonValueKind.Array)
+                    {
+                        errores[campo.Name] = campo.Value.EnumerateArray()
+                            .Where(valor => valor.ValueKind == JsonValueKind.String)
+                            .Select(valor => valor.GetString()!).Where(valor => !string.IsNullOrWhiteSpace(valor)).ToArray();
+                    }
+                }
+            }
+            return (Texto(problema, "code"), Texto(problema, "title"), errores);
         }
         catch (JsonException)
         {
-            return (null, null);
+            return (null, null, null);
         }
     }
 

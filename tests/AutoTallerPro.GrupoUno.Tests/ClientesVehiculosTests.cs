@@ -8,9 +8,27 @@ public sealed class ClientesVehiculosTests
     private readonly ClienteMemoria clientes = new();
     private ClienteServicio Servicio => new(clientes);
     private static DatosCliente Valido(string documento = "1234567", string nombre = "Ana Pérez") => new(documento, nombre, "76543210", "ana@example.com");
-    [Fact] public async Task CrearValidoNormalizaYPersiste() { var r = await Servicio.GuardarAsync(null, Valido(" 1234567-1a "), default); Assert.True(r.EsExitoso); Assert.Equal("1234567-1A", r.Valor.Documento); Assert.Single(clientes.Datos); }
+    [Fact]
+    public async Task CrearYEditarNormalizanValidanYComparanElDocumento()
+    {
+        var datos = new DatosCliente(" 1234567-1a ", "  Ana  Pérez  ", " 76543210 ", " ana@example.com ");
+        var alta = (await Servicio.GuardarAsync(null, datos, default)).Valor;
+        Assert.Equal(("1234567-1A", "Ana  Pérez", "76543210", "ana@example.com"),
+            (alta.Documento, alta.Nombre, alta.Telefono, alta.Correo));
+        Assert.Equal(TipoError.Conflicto, (await Servicio.GuardarAsync(null, datos with { Documento = "1234567-1A" }, default)).Error!.Tipo);
+
+        var edicion = (await Servicio.GuardarAsync(alta.Id, datos with { Nombre = "  Ana  López ", Correo = "  " }, default)).Valor;
+        Assert.Equal("Ana  López", edicion.Nombre);
+        Assert.Null(edicion.Correo);
+        var otra = (await Servicio.GuardarAsync(null, Valido("7654321"), default)).Valor;
+        Assert.Equal(TipoError.Conflicto, (await Servicio.GuardarAsync(otra.Id, datos, default)).Error!.Tipo);
+    }
     [Theory]
-    [InlineData("", "Ana", "76543210", null)]
+    [InlineData("   ", "Ana", "76543210", null)]
+    [InlineData("123 4567", "Ana", "76543210", null)]
+    [InlineData("1234567", "Ana", "7654 3210", null)]
+    [InlineData("1234567", "   ", "76543210", null)]
+    [InlineData("1234567", "Ana", "   ", null)]
     [InlineData("AB-123", "Ana", "76543210", null)]
     [InlineData("1234", "Ana", "76543210", null)]
     [InlineData("1234567", "", "76543210", null)]
@@ -41,14 +59,31 @@ public sealed class ClientesVehiculosTests
     }
     [Fact] public async Task BitacoraGuardaQuienRegistraYQuienModifica()
     {
-        var cliente = (await Servicio.GuardarAsync(null, Valido(), default, "ana.admin")).Valor;
-        Assert.Equal(("ana.admin", "ana.admin"), (cliente.UsuarioRegistro, cliente.UsuarioActualizacion));
-        var editado = (await Servicio.GuardarAsync(cliente.Id, Valido(nombre: "Ana López"), default, "luis.recepcion")).Valor;
-        Assert.Equal(("ana.admin", "luis.recepcion"), (editado.UsuarioRegistro, editado.UsuarioActualizacion));
+        var autor = new IdentidadAuditoria(TokensPrueba.Emisor, "sujeto-autor");
+        var editor = new IdentidadAuditoria(TokensPrueba.Emisor, "sujeto-editor");
+        var cliente = (await Servicio.GuardarAsync(null, Valido(), default, autor)).Valor;
+        Assert.Equal((autor, autor), (cliente.ActorRegistro, cliente.ActorActualizacion));
+        var editado = (await Servicio.GuardarAsync(cliente.Id, Valido(nombre: "Ana López"), default, editor)).Valor;
+        Assert.Equal((autor, editor), (editado.ActorRegistro, editado.ActorActualizacion));
         var vehiculos = new VehiculoServicio(new VehiculoMemoria(), clientes);
-        var vehiculo = (await vehiculos.GuardarAsync(null, new(cliente.Id, "1234ABC", "Toyota", "Corolla", 2020, null), default, "ana.admin")).Valor;
-        var vehiculoEditado = (await vehiculos.GuardarAsync(vehiculo.Id, new(cliente.Id, "1234ABC", "Toyota", "Yaris", 2020, null), default, "luis.recepcion")).Valor;
-        Assert.Equal(("ana.admin", "luis.recepcion"), (vehiculoEditado.UsuarioRegistro, vehiculoEditado.UsuarioActualizacion));
+        var vehiculo = (await vehiculos.GuardarAsync(null, new(cliente.Id, "1234ABC", "Toyota", "Corolla", 2020, null), default, autor)).Valor;
+        var vehiculoEditado = (await vehiculos.GuardarAsync(vehiculo.Id, new(cliente.Id, "1234ABC", "Toyota", "Yaris", 2020, null), default, editor)).Valor;
+        Assert.Equal((autor, editor), (vehiculoEditado.ActorRegistro, vehiculoEditado.ActorActualizacion));
     }
+    [Fact]
+    public async Task EditarRegistroHistoricoConservaAmbosNombresSinAtribuirUnSujeto()
+    {
+        var anterior = Cliente.Crear(Guid.NewGuid(), "1234567", "Ana", "76543210", null, true,
+            usuarioRegistro: "autor.anterior", usuarioActualizacion: "editor.anterior").Valor;
+        await clientes.GuardarAsync(anterior, true, default);
+        var actor = new IdentidadAuditoria(TokensPrueba.Emisor, "sujeto-actual");
+
+        var actualizado = (await Servicio.GuardarAsync(anterior.Id, Valido(), default, actor)).Valor;
+
+        Assert.Null(actualizado.ActorRegistro);
+        Assert.Equal(actor, actualizado.ActorActualizacion);
+        Assert.Equal(("autor.anterior", "editor.anterior"), (actualizado.UsuarioRegistro, actualizado.UsuarioActualizacion));
+    }
+
     [Fact] public void ResultadoFallidoNoExponeValor() { var r = Resultado<Cliente>.Fallo("prueba", "Validación fallida."); Assert.Throws<InvalidOperationException>(() => r.Valor); }
 }
