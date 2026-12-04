@@ -152,9 +152,28 @@ public sealed class AltaUsuariosServicio(IIdentidadesKeycloak identidades, IAlta
         string? email = solicitud.Email?.Trim().ToLowerInvariant();
         string? nombre = solicitud.Nombre?.Trim();
         string? apellido = solicitud.Apellido?.Trim();
-        return Validacion.Requerir(clave != Guid.Empty && ReglasCuenta.EmailValido(email) && Roles.EsDeNegocio(solicitud.Rol)
-            && nombre is { Length: >= 1 and <= 100 } && apellido is { Length: >= 1 and <= 100 },
+        var errores = new Dictionary<string, string[]>();
+        ValidarNombre(nombre, "nombre", errores);
+        ValidarNombre(apellido, "apellido", errores);
+        if (errores.Count > 0)
+        {
+            return Resultado<DatosAlta>.Fallido(new ErrorResultado(ErrorUsuarios.DatosInvalidos, ErroresCampos: errores));
+        }
+
+        return Validacion.Requerir(clave != Guid.Empty && ReglasCuenta.EmailValido(email) && Roles.EsDeNegocio(solicitud.Rol),
             ErrorUsuarios.DatosInvalidos, () => new DatosAlta(email!, solicitud.Rol!, nombre!, apellido!));
+    }
+
+    private static void ValidarNombre(string? valor, string campo, Dictionary<string, string[]> errores)
+    {
+        if (string.IsNullOrEmpty(valor))
+        {
+            errores[campo] = [$"Ingrese el {campo}."];
+        }
+        else if (valor.Length > 100)
+        {
+            errores[campo] = [$"El {campo} admite hasta 100 caracteres."];
+        }
     }
 
     private async Task<Resultado<string>> ObtenerOSolicitarIdentidadAsync(
@@ -229,7 +248,8 @@ public sealed class AltaUsuariosServicio(IIdentidadesKeycloak identidades, IAlta
             }
             catch (OperacionIdentidadException error) when (error.EstadoRemoto == 400)
             {
-                return await RechazarAsync(operacion, EstadoAlta.PerfilRechazado, ErrorUsuarios.PerfilRechazado, cancellationToken);
+                await operacion.GuardarEstadoAsync(EstadoAlta.PerfilRechazado, cancellationToken);
+                return Resultado<string>.Fallido(new ErrorResultado(ErrorUsuarios.PerfilRechazado, ErroresCampos: error.ErroresCampos));
             }
         }
 

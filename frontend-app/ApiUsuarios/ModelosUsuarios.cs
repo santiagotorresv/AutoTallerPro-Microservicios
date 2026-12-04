@@ -17,7 +17,8 @@ public sealed record ResumenUsuarios(int Total, int Activos, int Administradores
 
 public sealed record UsuarioCreado(int Id, string Username, string EstadoInvitacion);
 
-public sealed record RespuestaUsuarios<T>(T? Valor, int Estado, string? Codigo, string? Mensaje, int? EsperaSegundos = null)
+public sealed record RespuestaUsuarios<T>(T? Valor, int Estado, string? Codigo, string? Mensaje, int? EsperaSegundos = null,
+    IReadOnlyDictionary<string, string[]>? ErroresCampos = null)
 {
     public bool Exito => Mensaje is null;
 

@@ -127,6 +127,50 @@ public sealed class KeycloakIdentidadesClienteTests
         Assert.Single(prueba.Admin);
     }
 
+    [Theory]
+    [InlineData("firstName", "nombre")]
+    [InlineData("lastName", "apellido")]
+    public async Task Alta_TraduceLosCaracteresRechazadosPorKeycloak(string campo, string esperado)
+    {
+        using var prueba = new ClienteDePrueba(_ => new HttpResponseMessage(HttpStatusCode.BadRequest)
+        {
+            Content = JsonContent.Create(new { field = campo, errorMessage = "error-person-name-invalid-character" })
+        });
+
+        var error = await Assert.ThrowsAsync<OperacionIdentidadException>(() =>
+            prueba.Cliente.CrearAsync(new("ana.perez", "ana@example.test", "Ana", "Pérez")));
+
+        Assert.Contains("caracteres no permitidos", Assert.Single(error.ErroresCampos![esperado]));
+        Assert.Single(error.ErroresCampos);
+    }
+
+    [Fact]
+    public async Task Invitacion_ReenviaLasAccionesPendientesConRetornoAlFrontend()
+    {
+        using var prueba = new ClienteDePrueba(_ => new HttpResponseMessage(HttpStatusCode.NoContent));
+
+        await prueba.Cliente.SolicitarInvitacionAsync(Id, [AccionInvitacion.UPDATE_PASSWORD]);
+
+        var solicitud = Assert.Single(prueba.Admin);
+        Assert.Equal(RutaUsuario + "/execute-actions-email", solicitud.Ruta);
+        Assert.Equal("?client_id=autotaller-frontend&redirect_uri=http%3A%2F%2F127.0.0.1%3A5105%2F", solicitud.Consulta);
+        Assert.Equal("""["UPDATE_PASSWORD"]""", solicitud.Cuerpo);
+    }
+
+    [Theory]
+    [InlineData("http://externo.test/")]
+    [InlineData("http://127.0.0.1:5105/signin-oidc")]
+    [InlineData("https://autotaller.test/?next=https://externo.test")]
+    public async Task Invitacion_RechazaDestinosNoConfiguradosComoInicio(string retorno)
+    {
+        using var prueba = new ClienteDePrueba(_ => throw new InvalidOperationException(), retorno: retorno);
+
+        var error = await Assert.ThrowsAsync<OperacionIdentidadException>(async () => await prueba.Cliente.SolicitarInvitacionAsync(Id));
+
+        Assert.Equal(ErrorIdentidad.Configuracion, error.Error);
+        Assert.Empty(prueba.Peticiones);
+    }
+
     [Fact]
     public async Task Escritos_ActualizaSoloCamposNecesariosYEnviaLasDosAcciones()
     {
@@ -155,6 +199,7 @@ public sealed class KeycloakIdentidadesClienteTests
             {
                 Assert.Equal(HttpMethod.Put, p.Metodo);
                 Assert.Equal(RutaUsuario + "/execute-actions-email", p.Ruta);
+                Assert.Equal("?client_id=autotaller-frontend&redirect_uri=http%3A%2F%2F127.0.0.1%3A5105%2F", p.Consulta);
                 Assert.Equal("""["VERIFY_EMAIL","UPDATE_PASSWORD"]""", p.Cuerpo);
             });
     }
@@ -275,13 +320,13 @@ public sealed class KeycloakIdentidadesClienteTests
         public KeycloakIdentidadesCliente Cliente { get; }
 
         public ClienteDePrueba(Func<Peticion, HttpResponseMessage> responder, string? secreto = "secreto-pruebas",
-            HttpStatusCode tokenEstado = HttpStatusCode.OK)
+            HttpStatusCode tokenEstado = HttpStatusCode.OK, string retorno = "http://127.0.0.1:5105/")
         {
             int tokensEmitidos = 0;
             var opciones = new OpcionesKeycloakAdmin
             {
                 BaseUrl = "http://keycloak:8080", Realm = "autotaller", ClientId = "autotaller-usuarios-api",
-                ClientSecret = secreto, PermitirHttpLocal = true
+                ClientSecret = secreto, PermitirHttpLocal = true, RetornoInvitacion = retorno
             };
             _http = new HttpClient(new TransporteDePrueba(p =>
             {

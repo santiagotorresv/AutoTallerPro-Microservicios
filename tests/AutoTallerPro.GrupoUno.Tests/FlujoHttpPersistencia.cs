@@ -18,10 +18,14 @@ internal static class FlujoHttpPersistencia
         var antes = await cliente.GetFromJsonAsync<JsonElement[]>(ruta);
         Assert.Equal(HttpStatusCode.BadRequest, (await cliente.PostAsJsonAsync(ruta, invalido)).StatusCode);
         Assert.Equal(antes!.Length, (await cliente.GetFromJsonAsync<JsonElement[]>(ruta))!.Length);
+        cliente.DefaultRequestHeaders.Authorization = new("Bearer", TokensPrueba.Crear(sujeto: "usuario-editor"));
         Assert.Equal(HttpStatusCode.OK, (await cliente.PutAsJsonAsync($"{ruta}/{id}", cambio)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await cliente.PutAsJsonAsync($"{ruta}/{id}", invalido)).StatusCode);
         var refrescado = await cliente.GetFromJsonAsync<JsonElement>($"{ruta}/{id}");
         Assert.Equal(valorEsperado, refrescado.GetProperty(campo).ToString());
+        Assert.Equal("usuario-prueba", refrescado.GetProperty("actorRegistro").GetProperty("sujeto").GetString());
+        Assert.Equal("usuario-editor", refrescado.GetProperty("actorActualizacion").GetProperty("sujeto").GetString());
+        Assert.Equal(TokensPrueba.Emisor, refrescado.GetProperty("actorActualizacion").GetProperty("emisor").GetString());
         var listado = await cliente.GetFromJsonAsync<JsonElement[]>(ruta + "?ordenar=fecha&descendente=true");
         Assert.Contains(listado!, x => x.GetProperty("id").GetString() == id);
         Assert.Equal(HttpStatusCode.OK, (await cliente.DeleteAsync($"{ruta}/{id}")).StatusCode);

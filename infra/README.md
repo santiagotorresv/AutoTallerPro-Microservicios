@@ -55,6 +55,18 @@ Si el registro interrumpe una descarga, ejecuta
 `docker compose --parallel 1 pull --ignore-buildable` y vuelve a levantar el
 proyecto.
 
+### Actualizar un entorno existente con la auditoría por identidad
+
+Aplica primero los scripts idempotentes
+[`004_identidad_auditoria.sql`](../microservices/clientes-vehiculos/AutoTallerPro.ClientesVehiculos.Infrastructure/Esquema/004_identidad_auditoria.sql)
+en PostgreSQL de Clientes/Vehículos y
+[`003_identidad_auditoria_servicios.sql`](../microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Esquema/003_identidad_auditoria_servicios.sql)
+en MySQL de Servicios. Si faltan las migraciones previas de bitácora, aplica
+primero `003_auditoria_clientes_vehiculos.sql` y
+`002_auditoria_catalogo_servicios.sql`, respectivamente. El comando `node infra/levantar-entorno.cjs` ya los incluye.
+MongoDB acepta las propiedades nuevas sin migración. Consulta el tratamiento de
+los [actores históricos](../docs/grupo-1/bases-de-datos.md#p1--postgresql).
+
 ## Aplicaciones .NET y rutas del Gateway
 
 | Servicio | DNS dentro de Docker | Desde Windows | Comprobación |

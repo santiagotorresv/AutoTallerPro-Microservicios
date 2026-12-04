@@ -86,7 +86,7 @@ public sealed class GatewayRazorTests
             .ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?> { ["GrupoUno:GatewayUrl"] = proxy.BaseAddress!.ToString() }))
             .ConfigureServices(sp => sp.AddAuthentication("SesionPrueba").AddScheme<AuthenticationSchemeOptions, SesionPrueba>("SesionPrueba", _ => { })));
         using var navegador = frontend.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        await Formulario(navegador, proxy, "Clientes", "api/clientes-vehiculos/clientes", new() { ["Documento"] = "7000002", ["Nombre"] = "Cliente Razor", ["Telefono"] = "72222222", ["Activo"] = "true" }, "Nombre", "Cliente actualizado");
+        await Formulario(navegador, proxy, "Clientes", "api/clientes-vehiculos/clientes", new() { ["Documento"] = " 7000002 ", ["Nombre"] = " Cliente  Razor ", ["Telefono"] = " 72222222 ", ["Correo"] = " cliente@example.test ", ["Activo"] = "true" }, "Nombre", " Cliente  actualizado ");
         await Formulario(navegador, proxy, "Vehiculos", "api/clientes-vehiculos/vehiculos", new() { ["ClienteId"] = propietario.GetProperty("id").GetString()!, ["Placa"] = "5678XYZ", ["Marca"] = "Toyota", ["Modelo"] = "Corolla", ["Anio"] = "2020", ["Activo"] = "true" }, "Modelo", "Yaris");
         await Formulario(navegador, proxy, "Categorias", "api/servicios/categorias", new() { ["Nombre"] = "Categoría Razor", ["Activo"] = "true" }, "Nombre", "Categoría actualizada");
         await Formulario(navegador, proxy, "Servicios", "api/servicios/servicios", new() { ["CategoriaServicioId"] = categoria.GetProperty("id").GetString()!, ["Nombre"] = "Servicio Razor", ["PrecioBase"] = "123.45", ["DuracionEstimada"] = "30", ["Activo"] = "true" }, "PrecioBase", "222.25");
@@ -94,6 +94,20 @@ public sealed class GatewayRazorTests
         Assert.Equal(HttpStatusCode.OK, (await proxy.DeleteAsync("/api/clientes-vehiculos/clientes/" + propietario.GetProperty("id").GetString())).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await proxy.DeleteAsync("/api/servicios/categorias/" + categoria.GetProperty("id").GetString())).StatusCode);
     }
+    [Fact]
+    public async Task ConfirmacionDeCambioDeContrasenaPermiteRegresarAInicio()
+    {
+        using var frontend = new WebApplicationFactory<FrontendAssembly>().WithWebHostBuilder(builder => builder
+            .ConfigureServices(sp => sp.AddAuthentication("SesionPrueba")
+                .AddScheme<AuthenticationSchemeOptions, SesionPrueba>("SesionPrueba", _ => { })));
+        using var navegador = frontend.CreateClient();
+
+        var pagina = await navegador.GetStringAsync("/Cuenta/CambiarContrasena?estado=success");
+
+        Assert.Contains("Su contraseña se actualizó correctamente.", WebUtility.HtmlDecode(pagina));
+        Assert.Matches("""<a\b[^>]*href="/"[^>]*>Volver al inicio</a>""", pagina);
+    }
+
     [Theory] [InlineData("Clientes")] [InlineData("Vehiculos")] [InlineData("Categorias")] [InlineData("Servicios")] [InlineData("Mecanicos")]
     public async Task PaginasSinSesionRedirigenAlInicioDeSesion(string modulo)
     {
@@ -136,13 +150,13 @@ public sealed class GatewayRazorTests
         Assert.Equal(HttpStatusCode.Redirect, creado.StatusCode);
         var listado = (await proxy.GetFromJsonAsync<JsonElement[]>(ruta))!;
         var identificador = datos.ContainsKey("Placa") ? "Placa" : datos.ContainsKey("Documento") ? "Documento" : "Nombre";
-        var registro = listado.Single(x => x.GetProperty(char.ToLowerInvariant(identificador[0]) + identificador[1..]).ToString() == datos[identificador]);
+        var registro = listado.Single(x => x.GetProperty(char.ToLowerInvariant(identificador[0]) + identificador[1..]).ToString() == datos[identificador].Trim());
         var id = registro.GetProperty("id").GetString();
         Assert.Equal(HttpStatusCode.OK, (await navegador.GetAsync($"/{modulo}/Index?Ordenar=fecha&Descendente=true")).StatusCode);
         datos[campo] = valor;
         Assert.Equal(HttpStatusCode.Redirect, (await Enviar($"/{modulo}/Editar/{id}", datos)).StatusCode);
         var actualizado = await proxy.GetFromJsonAsync<JsonElement>($"{ruta}/{id}");
-        Assert.Equal(valor, actualizado.GetProperty(char.ToLowerInvariant(campo[0]) + campo[1..]).ToString());
+        Assert.Equal(valor.Trim(), actualizado.GetProperty(char.ToLowerInvariant(campo[0]) + campo[1..]).ToString());
         Assert.Equal(HttpStatusCode.Redirect, (await Enviar($"/{modulo}/Eliminar/{id}", new())).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await proxy.GetAsync($"{ruta}/{id}")).StatusCode);
     }

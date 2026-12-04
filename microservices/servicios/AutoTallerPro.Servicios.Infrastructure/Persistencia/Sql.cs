@@ -1,4 +1,5 @@
 using System.Data.Common;
+using AutoTallerPro.Servicios.Domain;
 namespace AutoTallerPro.Servicios.Infrastructure.Persistencia;
 internal static class Sql
 {
@@ -13,6 +14,10 @@ internal static class Sql
         return comando;
     }
     internal static string? Texto(DbDataReader lector, string nombre) => lector[nombre] is DBNull ? null : (string)lector[nombre];
+    internal static IdentidadAuditoria? Actor(DbDataReader lector, string momento)
+        => Texto(lector, "emisor" + momento) is { } emisor && Texto(lector, "sujeto" + momento) is { } sujeto
+            ? new IdentidadAuditoria(emisor, sujeto) : null;
+
     internal static DateTimeOffset Fecha(DbDataReader lector, string nombre)
         => new(DateTime.SpecifyKind((DateTime)lector[nombre], DateTimeKind.Utc));
 }

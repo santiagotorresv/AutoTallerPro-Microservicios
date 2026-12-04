@@ -25,7 +25,7 @@ public sealed class PersistenciaTests
         await using (var conexion = new NpgsqlConnection(cadena))
         {
             await conexion.OpenAsync();
-            foreach (var archivo in new[] { "001_clientes_vehiculos.sql", "002_placa_extranjera.sql", "003_auditoria_clientes_vehiculos.sql" })
+            foreach (var archivo in new[] { "001_clientes_vehiculos.sql", "002_placa_extranjera.sql", "003_auditoria_clientes_vehiculos.sql", "004_identidad_auditoria.sql" })
             {
                 var sql = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Sql", archivo));
                 for (var i = 0; i < 2; i++) { await using var cmd = new NpgsqlCommand(sql, conexion); await cmd.ExecuteNonQueryAsync(); }
@@ -75,7 +75,7 @@ public sealed class PersistenciaTests
         await using (var conexion = new MySqlConnection(new MySqlConnectionStringBuilder(cadena) { AllowUserVariables = true }.ConnectionString))
         {
             await conexion.OpenAsync();
-            foreach (var archivo in new[] { "001_catalogo_servicios.sql", "002_auditoria_catalogo_servicios.sql" })
+            foreach (var archivo in new[] { "001_catalogo_servicios.sql", "002_auditoria_catalogo_servicios.sql", "003_identidad_auditoria_servicios.sql" })
             {
                 var sql = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Sql", archivo));
                 for (var i = 0; i < 2; i++) { await using var cmd = new MySqlCommand(sql, conexion); await cmd.ExecuteNonQueryAsync(); }

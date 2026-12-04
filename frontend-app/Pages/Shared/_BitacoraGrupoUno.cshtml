@@ -1,0 +1,15 @@
+@model AutoTallerPro.Frontend.GrupoUno.BitacoraInput
+
+@if (Model.ActorRegistro is not null || Model.ActorActualizacion is not null ||
+    Model.UsuarioRegistro is not null || Model.UsuarioActualizacion is not null)
+{
+    <p class="grupo-bitacora">
+        Registrado por <strong>@Actor(Model.ActorRegistro, Model.UsuarioRegistro)</strong>
+        · Última modificación por <strong>@Actor(Model.ActorActualizacion, Model.UsuarioActualizacion)</strong>
+    </p>
+}
+
+@functions {
+    private static string Actor(AutoTallerPro.Frontend.GrupoUno.ActorBitacora? actor, string? historico) =>
+        actor?.Sujeto ?? (historico is null ? "Sin identificar" : $"{historico} (histórico)");
+}

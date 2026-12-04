@@ -33,6 +33,7 @@ internal static class Autenticacion
             {
                 if (contexto.SecurityToken is not JsonWebToken jwt ||
                     !jwt.TryGetPayloadValue<string>("typ", out var tipo) || tipo != "Bearer" ||
+                    !jwt.TryGetPayloadValue<string>("sub", out var sujeto) || string.IsNullOrWhiteSpace(sujeto) ||
                     contexto.Principal?.Identity is not ClaimsIdentity identidad)
                 {
                     contexto.Fail("Se requiere un access token de Keycloak.");

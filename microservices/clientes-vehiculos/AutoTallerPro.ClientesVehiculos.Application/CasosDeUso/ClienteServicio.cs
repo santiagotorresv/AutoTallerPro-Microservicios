@@ -28,7 +28,7 @@ public sealed class ClienteServicio(IClienteRepositorio repositorio)
         return entidad is null ? Resultado<Cliente>.Fallo("cliente.ausente", "No se encontró el registro.", TipoError.NoEncontrado) : Resultado<Cliente>.Exito(entidad);
     }
     // usuario: quien realiza la operación (bitácora); el registro conserva a quien lo creó.
-    public async Task<Resultado<Cliente>> GuardarAsync(Guid? id, DatosCliente datos, CancellationToken ct, string? usuario = null)
+    public async Task<Resultado<Cliente>> GuardarAsync(Guid? id, DatosCliente datos, CancellationToken ct, IdentidadAuditoria? actor = null)
     {
         Cliente? anterior = null;
         if (id.HasValue)
@@ -38,7 +38,8 @@ public sealed class ClienteServicio(IClienteRepositorio repositorio)
             anterior = consulta.Valor;
         }
         var resultado = Cliente.Crear(id ?? Guid.NewGuid(), datos.Documento, datos.Nombre, datos.Telefono, datos.Correo, datos.Activo, anterior?.FechaRegistro,
-            usuarioRegistro: anterior is null ? usuario : anterior.UsuarioRegistro, usuarioActualizacion: usuario);
+            usuarioRegistro: anterior?.UsuarioRegistro, usuarioActualizacion: anterior?.UsuarioActualizacion,
+            actorRegistro: anterior is null ? actor : anterior.ActorRegistro, actorActualizacion: actor ?? anterior?.ActorActualizacion);
         if (!resultado.EsExitoso) return resultado;
         if (await repositorio.ExisteIdentificadorAsync(resultado.Valor.Documento, resultado.Valor.Id, ct))
             return Resultado<Cliente>.Fallo("cliente.duplicado", "Ya existe un registro con ese identificador de negocio.", TipoError.Conflicto);

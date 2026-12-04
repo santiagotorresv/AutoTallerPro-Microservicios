@@ -9,16 +9,24 @@ namespace AutoTallerPro.Usuarios.Api.Adaptadores.Http;
 
 internal sealed class ProblemasUsuarios : IExceptionHandler
 {
-    internal static IResult Respuesta(int estado, string codigo, string titulo) =>
-        Results.Problem(statusCode: estado, title: titulo, extensions: new Dictionary<string, object?> { ["code"] = codigo });
+    internal static IResult Respuesta(int estado, string codigo, string titulo,
+        IReadOnlyDictionary<string, string[]>? erroresCampos = null)
+    {
+        var extensiones = new Dictionary<string, object?> { ["code"] = codigo };
+        if (erroresCampos is { Count: > 0 })
+        {
+            extensiones["errors"] = erroresCampos;
+        }
+        return Results.Problem(statusCode: estado, title: titulo, extensions: extensiones);
+    }
 
     internal static IResult DesdeError(ErrorResultado error, HttpResponse respuesta)
     {
         var problema = error.Codigo switch
         {
             ErrorUsuarios.AdministradorNoVigente => Respuesta(403, "administrador_no_vigente", "Se requiere un administrador vigente."),
-            ErrorUsuarios.DatosInvalidos => Respuesta(400, "datos_invalidos", "Revisa los campos o parámetros de la solicitud."),
-            ErrorUsuarios.PerfilRechazado => Respuesta(400, "perfil_rechazado", "Los datos del perfil no son válidos."),
+            ErrorUsuarios.DatosInvalidos => Respuesta(400, "datos_invalidos", "Revisa los campos o parámetros de la solicitud.", error.ErroresCampos),
+            ErrorUsuarios.PerfilRechazado => Respuesta(400, "perfil_rechazado", "Los datos del perfil no son válidos.", error.ErroresCampos),
             ErrorUsuarios.CorreoDuplicado => Respuesta(409, "correo_duplicado", "El correo ya está asociado a un usuario o a un alta pendiente."),
             ErrorUsuarios.ClaveReutilizada => Respuesta(409, "clave_reutilizada", "La clave corresponde a otra solicitud."),
             ErrorUsuarios.AltaEnCurso => Respuesta(409, "alta_en_curso", "El alta está en curso. Reintenta con la misma clave."),

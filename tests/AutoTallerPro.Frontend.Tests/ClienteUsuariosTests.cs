@@ -35,6 +35,26 @@ public sealed class ClienteUsuariosTests
     }
 
     [Fact]
+    public async Task Alta_MuestraElRechazoDeKeycloakJuntoAlApellido()
+    {
+        var api = new ApiFalsa(HttpStatusCode.BadRequest,
+            """{"code":"perfil_rechazado","errors":{"apellido":["El apellido contiene caracteres no permitidos."]}}""");
+        var modelo = new CrearModel(Cliente(api), new ReintentosUsuarios(new EphemeralDataProtectionProvider()))
+        {
+            PageContext = new PageContext { HttpContext = new DefaultHttpContext { User = Actor("administrador") } },
+            Clave = Clave,
+            Input = new() { Email = "ana@ejemplo.invalid", Rol = "Recepcionista", Nombre = "Ana", Apellido = "Pérez!" }
+        };
+
+        Assert.IsType<PageResult>(await modelo.OnPostAsync());
+        Assert.Equal("El apellido contiene caracteres no permitidos.",
+            Assert.Single(modelo.ModelState["Input.Apellido"]!.Errors).ErrorMessage);
+        Assert.Null(modelo.ModelState["Input.Nombre"]);
+        Assert.Null(modelo.Error);
+        Assert.NotEqual(Clave, modelo.Clave);
+    }
+
+    [Fact]
     public async Task CorreoDuplicadoMuestraElConflictoYPermiteOtraClave()
     {
         var api = ApiFalsa.Problema(HttpStatusCode.Conflict, "correo_duplicado");

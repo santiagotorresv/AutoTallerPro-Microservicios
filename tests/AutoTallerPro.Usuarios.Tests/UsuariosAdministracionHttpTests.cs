@@ -82,6 +82,27 @@ public sealed class UsuariosAdministracionHttpTests(UsuariosApiFactory api) : IC
     }
 
     [Fact]
+    public async Task Alta_ExplicaQueCampoYQueReglaFallanSinCrearUnaIdentidad()
+    {
+        var identidades = new KeycloakPrueba(Actor);
+        using var personalizada = Personalizar(identidades);
+        using var http = ComoAdministrador(personalizada.CreateClient());
+
+        using var respuesta = await http.PostAsJsonAsync("/usuarios", Datos() with
+        {
+            Nombre = "   ", Apellido = new string('a', 101)
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        var problema = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("datos_invalidos", problema.GetProperty("code").GetString());
+        var errores = problema.GetProperty("errors");
+        Assert.Equal("Ingrese el nombre.", errores.GetProperty("nombre")[0].GetString());
+        Assert.Equal("El apellido admite hasta 100 caracteres.", errores.GetProperty("apellido")[0].GetString());
+        Assert.Equal(0, identidades.Altas);
+    }
+
+    [Fact]
     public async Task ErroresDeNegocioYDependencia_SeTraducenSinDetallesInternos()
     {
         var identidades = new KeycloakPrueba(Actor);
