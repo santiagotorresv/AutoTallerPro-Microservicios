@@ -69,6 +69,14 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AutoTallerPro.GrupoUno.Test
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AutoTallerPro.GrupoUno.GatewayVerificacion", "tests\AutoTallerPro.GrupoUno.GatewayVerificacion\AutoTallerPro.GrupoUno.GatewayVerificacion.csproj", "{34CC5873-0233-4B09-9B9D-76C73FA6BB97}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "integraciones", "integraciones", "{33540BD0-470C-AFBE-FB54-6B57944215EF}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "consultas-ordenes", "consultas-ordenes", "{10022C8B-8F6E-BD5C-2DB6-5BC9EBBC5857}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AutoTallerPro.ConsultasOrdenes.Application", "integraciones\consultas-ordenes\AutoTallerPro.ConsultasOrdenes.Application\AutoTallerPro.ConsultasOrdenes.Application.csproj", "{A2890B14-7FB5-4104-931E-58E2331DDC3A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AutoTallerPro.ConsultasOrdenes.Infrastructure", "integraciones\consultas-ordenes\AutoTallerPro.ConsultasOrdenes.Infrastructure\AutoTallerPro.ConsultasOrdenes.Infrastructure.csproj", "{EA444A40-C92E-426C-8538-17FB408B8CC0}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -355,6 +363,30 @@ Global
 		{34CC5873-0233-4B09-9B9D-76C73FA6BB97}.Release|x64.Build.0 = Release|Any CPU
 		{34CC5873-0233-4B09-9B9D-76C73FA6BB97}.Release|x86.ActiveCfg = Release|Any CPU
 		{34CC5873-0233-4B09-9B9D-76C73FA6BB97}.Release|x86.Build.0 = Release|Any CPU
+		{A2890B14-7FB5-4104-931E-58E2331DDC3A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A2890B14-7FB5-4104-931E-58E2331DDC3A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A2890B14-7FB5-4104-931E-58E2331DDC3A}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{A2890B14-7FB5-4104-931E-58E2331DDC3A}.Debug|x64.Build.0 = Debug|Any CPU
+		{A2890B14-7FB5-4104-931E-58E2331DDC3A}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{A2890B14-7FB5-4104-931E-58E2331DDC3A}.Debug|x86.Build.0 = Debug|Any CPU
+		{A2890B14-7FB5-4104-931E-58E2331DDC3A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A2890B14-7FB5-4104-931E-58E2331DDC3A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A2890B14-7FB5-4104-931E-58E2331DDC3A}.Release|x64.ActiveCfg = Release|Any CPU
+		{A2890B14-7FB5-4104-931E-58E2331DDC3A}.Release|x64.Build.0 = Release|Any CPU
+		{A2890B14-7FB5-4104-931E-58E2331DDC3A}.Release|x86.ActiveCfg = Release|Any CPU
+		{A2890B14-7FB5-4104-931E-58E2331DDC3A}.Release|x86.Build.0 = Release|Any CPU
+		{EA444A40-C92E-426C-8538-17FB408B8CC0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EA444A40-C92E-426C-8538-17FB408B8CC0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EA444A40-C92E-426C-8538-17FB408B8CC0}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{EA444A40-C92E-426C-8538-17FB408B8CC0}.Debug|x64.Build.0 = Debug|Any CPU
+		{EA444A40-C92E-426C-8538-17FB408B8CC0}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{EA444A40-C92E-426C-8538-17FB408B8CC0}.Debug|x86.Build.0 = Debug|Any CPU
+		{EA444A40-C92E-426C-8538-17FB408B8CC0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EA444A40-C92E-426C-8538-17FB408B8CC0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EA444A40-C92E-426C-8538-17FB408B8CC0}.Release|x64.ActiveCfg = Release|Any CPU
+		{EA444A40-C92E-426C-8538-17FB408B8CC0}.Release|x64.Build.0 = Release|Any CPU
+		{EA444A40-C92E-426C-8538-17FB408B8CC0}.Release|x86.ActiveCfg = Release|Any CPU
+		{EA444A40-C92E-426C-8538-17FB408B8CC0}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -388,5 +420,8 @@ Global
 		{4FE80D9E-EA2A-4B84-93B3-1985909B9B0D} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{3260E83B-7F28-43EF-9FF8-ED766353A008} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{34CC5873-0233-4B09-9B9D-76C73FA6BB97} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{10022C8B-8F6E-BD5C-2DB6-5BC9EBBC5857} = {33540BD0-470C-AFBE-FB54-6B57944215EF}
+		{A2890B14-7FB5-4104-931E-58E2331DDC3A} = {10022C8B-8F6E-BD5C-2DB6-5BC9EBBC5857}
+		{EA444A40-C92E-426C-8538-17FB408B8CC0} = {10022C8B-8F6E-BD5C-2DB6-5BC9EBBC5857}
 	EndGlobalSection
 EndGlobal
