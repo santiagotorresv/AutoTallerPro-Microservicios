@@ -23,3 +23,7 @@ La preparación de Atlas/Neon conserva Usuarios, Gateway, Contracts y autenticac
 Usa un override de Compose, sin sustituir el modo local.
 El pequeño ejecutable de pruebas `tests/AutoTallerPro.GrupoUno.GatewayVerificacion` compila por enlace el `Program.cs` original del Gateway;
 no contiene una implementación alternativa del proxy. Utiliza JWT Bearer 10.0.10 y YARP 2.3.0 en el entorno de pruebas.
+
+## Primera Instancia — P1/P2
+
+Implementación, contratos pendientes y evidencias en [Primera Instancia: P1/P2](../primera-instancia/p1-p2/README.md).

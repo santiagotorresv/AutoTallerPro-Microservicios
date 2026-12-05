@@ -1,0 +1,93 @@
+{
+  "fechaRevision": "2026-12-05",
+  "rama": "feature/nueva-historia-grupo-1",
+  "base": "0521c3c",
+  "alcance": "Componentes locales P1/P2. No es una prueba E2E de la Saga ni de RabbitMQ.",
+  "reglasCupos": "Propuesta pendiente de aprobación. Sin capacidad inicial automática. Esquema solo aplicado en MySQL efímero de pruebas.",
+  "compilacion": {
+    "comando": "dotnet build AutoTallerPro.sln --no-restore --disable-build-servers -m:1 -nr:false",
+    "errores": 0,
+    "advertencias": 0
+  },
+  "comandos": [
+    "dotnet restore AutoTallerPro.sln --disable-parallel",
+    "dotnet test AutoTallerPro.sln --no-restore --disable-build-servers -m:1 -nr:false --logger trx;LogFileName=sagas-solucion.trx",
+    "python3 scripts/primera-instancia/verificar_reservas.py"
+  ],
+  "ejecuciones": [
+    {
+      "nombre": "Grupo1 inicial",
+      "trxLocal": "tests/AutoTallerPro.GrupoUno.Tests/TestResults/antes-sagas-p1p2.trx",
+      "total": 101,
+      "aprobadas": 98,
+      "fallidas": 0,
+      "omitidas": 3,
+      "inicioUtc": "2026-12-05T17:51:28.8244730-04:00",
+      "finUtc": "2026-12-05T17:51:30.6132880-04:00"
+    },
+    {
+      "nombre": "Solución: Usuarios",
+      "trxLocal": "tests/AutoTallerPro.Usuarios.Tests/TestResults/sagas-solucion.trx",
+      "total": 144,
+      "aprobadas": 108,
+      "fallidas": 0,
+      "omitidas": 36,
+      "inicioUtc": "2026-12-05T18:13:14.9307590-04:00",
+      "finUtc": "2026-12-05T18:13:16.0348310-04:00"
+    },
+    {
+      "nombre": "Solución: Frontend",
+      "trxLocal": "tests/AutoTallerPro.Frontend.Tests/TestResults/sagas-solucion.trx",
+      "total": 20,
+      "aprobadas": 20,
+      "fallidas": 0,
+      "omitidas": 0,
+      "inicioUtc": "2026-12-05T18:13:16.4238450-04:00",
+      "finUtc": "2026-12-05T18:13:16.9072480-04:00"
+    },
+    {
+      "nombre": "Solución: Grupo1",
+      "trxLocal": "tests/AutoTallerPro.GrupoUno.Tests/TestResults/sagas-solucion.trx",
+      "total": 164,
+      "aprobadas": 150,
+      "fallidas": 0,
+      "omitidas": 14,
+      "inicioUtc": "2026-12-05T18:13:19.4429710-04:00",
+      "finUtc": "2026-12-05T18:13:21.2999520-04:00"
+    },
+    {
+      "nombre": "Grupo1 con MySQL temporal",
+      "trxLocal": "tests/AutoTallerPro.GrupoUno.Tests/TestResults/sagas-p1p2-mysql.trx",
+      "total": 164,
+      "aprobadas": 161,
+      "fallidas": 0,
+      "omitidas": 3,
+      "inicioUtc": "2026-12-05T18:16:19.7552150-04:00",
+      "finUtc": "2026-12-05T18:16:21.6843780-04:00"
+    }
+  ],
+  "cubierto": [
+    "Referencias y autorización JWT",
+    "Listado y detalle HTTP en host de prueba",
+    "Strategy fecha/total, empates y vacío",
+    "R2/R3 con puertos de Órdenes controlados",
+    "Contrato HTTP del catálogo existente",
+    "Concurrencia real MySQL: 20 reservas y 10 cupos",
+    "Liberaciones concurrentes",
+    "Idempotencia de mensaje y negocio",
+    "Compensación anticipada y reserva tardía",
+    "Fallo antes del commit y rollback de efecto/Inbox/auditoría/Outbox",
+    "Reentrega con EventoId estable y arrendamiento",
+    "Restricciones de dependencias arquitectónicas"
+  ],
+  "pendiente": [
+    "Aprobación de capacidad y unidad de consumo",
+    "DTO definitivo y adaptador real de Órdenes P6",
+    "Montaje de lecturas y Reportes P4/P6",
+    "Consumer y publisher RabbitMQ P6",
+    "Orquestación/anulación E2E P6/P3",
+    "Borrador, modal y gráfico Razor P5",
+    "Destino durable de auditoría de consultas P4"
+  ],
+  "cambiosGit": "Sin commit, push, merge ni cambio de rama en este encargo."
+}

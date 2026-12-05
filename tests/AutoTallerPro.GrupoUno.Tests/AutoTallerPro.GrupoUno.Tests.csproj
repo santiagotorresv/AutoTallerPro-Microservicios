@@ -14,4 +14,11 @@
     <ProjectReference Include="../../frontend-app/AutoTallerPro.Frontend.csproj" />
     <ProjectReference Include="../AutoTallerPro.GrupoUno.GatewayVerificacion/AutoTallerPro.GrupoUno.GatewayVerificacion.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../integraciones/consultas-ordenes/AutoTallerPro.ConsultasOrdenes.Application/AutoTallerPro.ConsultasOrdenes.Application.csproj" />
+    <ProjectReference Include="../../integraciones/consultas-ordenes/AutoTallerPro.ConsultasOrdenes.Infrastructure/AutoTallerPro.ConsultasOrdenes.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../../microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Reservas/Propuesta/*.sql" Link="SqlPropuesta/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
