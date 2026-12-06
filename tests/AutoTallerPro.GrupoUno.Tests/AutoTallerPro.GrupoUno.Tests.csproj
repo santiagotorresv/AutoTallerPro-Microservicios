@@ -11,6 +11,7 @@
     <ProjectReference Include="../../microservices/servicios/AutoTallerPro.Servicios.Api/AutoTallerPro.Servicios.Api.csproj" />
     <None Include="../../microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Esquema/*.sql" Link="Sql/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../microservices/mecanicos/AutoTallerPro.Mecanicos.Api/AutoTallerPro.Mecanicos.Api.csproj" />
+    <ProjectReference Include="../../microservices/reportes/AutoTallerPro.Reportes.Api/AutoTallerPro.Reportes.Api.csproj" />
     <ProjectReference Include="../../frontend-app/AutoTallerPro.Frontend.csproj" />
     <ProjectReference Include="../AutoTallerPro.GrupoUno.GatewayVerificacion/AutoTallerPro.GrupoUno.GatewayVerificacion.csproj" />
   </ItemGroup>
