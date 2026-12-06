@@ -1,0 +1,64 @@
+@using System.Globalization
+@using AutoTallerPro.Frontend.Pages.Ordenes
+@model AutoTallerPro.Frontend.Pages.Reportes.Servicios.IndexModel
+@if (Model.Error is { } error)
+{
+    <p class="alerta" role="alert">@error</p>
+}
+else if (Model.Reporte is { } reporte)
+{
+    <section class="estadisticas" aria-label="Resumen de servicios">
+        <div class="estadistica">
+            <span class="etiqueta">Órdenes confirmadas</span>
+            <strong class="valor">@reporte.OrdenesConfirmadas</strong>
+        </div>
+        <div class="estadistica">
+            <span class="etiqueta">Total sin impuestos</span>
+            <strong class="valor">@PresentacionOrden.Importe(reporte.TotalSinImpuestos)</strong>
+        </div>
+    </section>
+    @if (reporte.Categorias is not { Count: > 0 })
+    {
+        <div class="table-responsive"><p class="vacío">No se encontraron servicios en órdenes confirmadas para el período seleccionado.</p></div>
+    }
+    else
+    {
+        var maximo = reporte.Categorias.Max(fila => fila.Importe);
+        <section class="grafico-panel" aria-labelledby="reporte-grafico-titulo">
+            <h2 id="reporte-grafico-titulo">Importe por categoría de servicio</h2>
+            @foreach (var fila in reporte.Categorias)
+            {
+                var proporcion = maximo > 0 ? Math.Clamp(fila.Importe / maximo, 0, 1) : 0;
+                var ancho = (proporcion * 100).ToString("0.##", CultureInfo.InvariantCulture);
+                <div class="grafico-barra">
+                    <span class="grafico-etiqueta">@fila.Categoria</span>
+                    <div class="grafico-progreso" aria-hidden="true">
+                        <div class="grafico-relleno" style="width:@(ancho)%"></div>
+                    </div>
+                    <span class="grafico-valor">@PresentacionOrden.Importe(fila.Importe)</span>
+                </div>
+            }
+        </section>
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Resultados por categoría">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Categoría</th>
+                        <th scope="col" class="text-end">Cantidad</th>
+                        <th scope="col" class="text-end">Importe</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var fila in reporte.Categorias)
+                    {
+                        <tr>
+                            <td>@fila.Categoria</td>
+                            <td class="text-end">@fila.Cantidad</td>
+                            <td class="text-end reporte-importe">@PresentacionOrden.Importe(fila.Importe)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}

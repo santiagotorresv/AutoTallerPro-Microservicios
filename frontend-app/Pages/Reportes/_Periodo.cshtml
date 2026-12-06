@@ -1,0 +1,9 @@
+@model AutoTallerPro.Frontend.Pages.Reportes.ReportePageModel
+<div>
+    <label asp-for="Desde" class="form-label">Fecha desde</label>
+    <input asp-for="Desde" asp-format="{0:yyyy-MM-dd}" type="date" class="form-control" required />
+</div>
+<div>
+    <label asp-for="Hasta" class="form-label">Fecha hasta</label>
+    <input asp-for="Hasta" asp-format="{0:yyyy-MM-dd}" type="date" class="form-control" required />
+</div>

@@ -1,0 +1,19 @@
+@page
+@model AutoTallerPro.Frontend.Pages.Ordenes.ComprobanteModel
+@{
+    ViewData["Title"] = "Comprobante de orden";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/ordenes.css" asp-append-version="true" />
+}
+<section class="ordenes-page" data-comprobante-pagina
+         data-archivo-url="@Url.Page("./Comprobante", "Archivo", new { id = Model.OrdenId })">
+    <div class="ordenes-dialog-header">
+        <h1>Comprobante de la orden</h1>
+        <a asp-page="./Index" class="services-btn services-btn-secondary">Volver a órdenes</a>
+    </div>
+    <partial name="_VisorComprobante" />
+</section>
+@section Scripts {
+    <script src="~/js/orden-comprobante.js" asp-append-version="true"></script>
+}

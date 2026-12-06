@@ -77,9 +77,9 @@
                         <a class="submenu-item @(Activo("/Servicios") + Activo("/Categorias"))" asp-page="/Servicios/Index">
                             <span>Servicios</span>
                         </a>
-                        <button class="submenu-item" type="button" disabled title="Sección pendiente de migración" data-pagina-pendiente="/Ordenes/Index">
+                        <a class="submenu-item @(Activo("/Ordenes"))" asp-page="/Ordenes/Index">
                             <span>Órdenes de trabajo</span>
-                        </button>
+                        </a>
                         <button class="submenu-item" type="button" disabled title="Sección pendiente de migración" data-pagina-pendiente="/Historial/Index">
                             <span>Historial</span>
                         </button>
@@ -99,18 +99,21 @@
                     </div>
                 </div>
 
-                <div class="menu-group">
-                    <button class="menu-item menu-toggle" type="button" aria-expanded="false" aria-controls="administracion-menu" aria-label="Administración">
-                        <span class="menu-icon" aria-hidden="true">💼</span>
-                        <span>Administración</span>
-                        <span class="menu-chevron" aria-hidden="true">›</span>
-                    </button>
-                    <div class="submenu" id="administracion-menu">
-                        <button class="submenu-item" type="button" disabled title="Sección pendiente de migración" data-pagina-pendiente="/Reportes/Index">
-                            <span>Reportes</span>
+                @if (esAdministrador)
+                {
+                    <div class="menu-group">
+                        <button class="menu-item menu-toggle" type="button" aria-expanded="false" aria-controls="administracion-menu" aria-label="Administración">
+                            <span class="menu-icon" aria-hidden="true">💼</span>
+                            <span>Administración</span>
+                            <span class="menu-chevron" aria-hidden="true">›</span>
                         </button>
+                        <div class="submenu" id="administracion-menu">
+                            <a class="submenu-item @(Activo("/Reportes"))" asp-page="/Reportes/Index">
+                                <span>Reportes</span>
+                            </a>
+                        </div>
                     </div>
-                </div>
+                }
             </nav>
 
             <div class="sidebar-bottom">

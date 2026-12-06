@@ -1,0 +1,41 @@
+@page
+@model AutoTallerPro.Frontend.Pages.Reportes.Ordenes.IndexModel
+@{
+    ViewData["Title"] = "Reporte de órdenes";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/ordenes.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/reportes.css" asp-append-version="true" />
+}
+<div class="container py-4 reporte-taller">
+    <partial name="../_NavegacionReportes" />
+    <div class="mb-4">
+        <h1>Reporte de órdenes de trabajo</h1>
+        <p class="text-muted">Consulta órdenes por período y ordénalas por fecha o total.</p>
+    </div>
+    <form method="get" class="filtros" asp-page="./Index" role="search" data-reporte-filtros aria-controls="reporte-resultados">
+        <partial name="../_Periodo" model="Model" />
+        <div>
+            <label asp-for="Ordenar" class="form-label">Ordenar por</label>
+            <select asp-for="Ordenar" class="form-select" data-reporte-orden>
+                <option value="fecha">Fecha</option>
+                <option value="total">Total</option>
+            </select>
+        </div>
+        <div>
+            <label asp-for="Descendente" class="form-label">Dirección</label>
+            <select asp-for="Descendente" class="form-select" data-reporte-orden>
+                <option value="true">Descendente</option>
+                <option value="false">Ascendente</option>
+            </select>
+        </div>
+        <div><button type="submit" class="btn btn-primary">Buscar</button></div>
+    </form>
+    <p data-reporte-estado role="status"></p>
+    <div id="reporte-resultados" aria-busy="false">
+        <partial name="_Resultados" model="Model" />
+    </div>
+</div>
+@section Scripts {
+    <script src="~/js/reportes-filtros.js" asp-append-version="true"></script>
+}

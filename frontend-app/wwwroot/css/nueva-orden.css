@@ -50,7 +50,7 @@
 .nueva-orden-page .ordenes-titulo-seccion h2 .ordenes-opcional { display: inline-flex; align-items: center; margin-left: 5px; padding: 3px 7px; color: var(--text-muted); background: var(--surface-hover); border-radius: 999px; font-size: 9px; font-weight: 650; letter-spacing: 0; vertical-align: middle; }
 .nueva-orden-page .ordenes-titulo-seccion p { margin: 0; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
 
-.nueva-orden-page .ordenes-cabecera { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "vehiculo mecanico" "servicio servicio" "fecha fecha"; align-items: start; gap: 14px; }
+.nueva-orden-page .ordenes-cabecera { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "vehiculo mecanico" "fecha fecha"; align-items: start; gap: 14px; }
 .nueva-orden-page .ordenes-selector { position: relative; min-width: 0; padding: 16px; color: var(--text-primary); background: var(--surface-light); border: 1px solid var(--border); border-radius: 10px; }
 .nueva-orden-page .ordenes-selector-vehiculo { grid-area: vehiculo; }
 .nueva-orden-page .ordenes-selector-mecanico { grid-area: mecanico; }
@@ -153,7 +153,7 @@
 .nueva-orden-page .ordenes-total-estimado strong { color: var(--text-primary); font-size: 28px; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
 .nueva-orden-page .ordenes-crear-aside .ordenes-guardar .services-btn-primary { width: 100%; min-height: 45px; color: #fff; background: var(--primary); border-color: var(--primary); border-radius: 8px; font-size: 12px; font-weight: 700; }
 .nueva-orden-page .service-validation { color: var(--danger); font-size: 12px; }
-.nueva-orden-page #datos-trabajo, .nueva-orden-page #repuestos, .nueva-orden-page #resumen-orden { scroll-margin-top: 24px; }
+.nueva-orden-page #datos-trabajo, .nueva-orden-page #servicios-orden, .nueva-orden-page #resumen-orden { scroll-margin-top: 24px; }
 
 .orden-confirmacion-dialog { width: min(470px, calc(100% - 30px)); padding: 0; overflow: hidden; color: var(--text-primary); background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 24px 70px rgb(0 0 0 / 45%); }
 .orden-confirmacion-dialog::backdrop { background: rgb(0 0 0 / 70%); backdrop-filter: blur(3px); }
@@ -176,13 +176,13 @@
 @media (max-width: 600px) {
     .nueva-orden-page .dashboard-header { align-items: flex-start; flex-direction: column; padding: 20px; }
     .nueva-orden-page .dashboard-header > a { width: 100%; text-align: center; }
-    .nueva-orden-page .ordenes-flujo { align-items: flex-start; gap: 7px; padding: 12px; }
-    .nueva-orden-page .ordenes-flujo-paso { gap: 6px; }
+    .nueva-orden-page .ordenes-flujo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding: 12px; }
+    .nueva-orden-page .ordenes-flujo-paso { flex-direction: column; gap: 5px; text-align: center; }
     .nueva-orden-page .ordenes-flujo-paso > span:first-child { width: 28px; height: 28px; flex-basis: 28px; }
     .nueva-orden-page .ordenes-flujo-paso small { display: none; }
-    .nueva-orden-page .ordenes-flujo-conector { margin-top: 14px; }
+    .nueva-orden-page .ordenes-flujo-conector { display: none; }
     .nueva-orden-page .ordenes-flujo-paso strong { font-size: 11px; }
-    .nueva-orden-page .ordenes-cabecera { grid-template-columns: minmax(0, 1fr); grid-template-areas: "vehiculo" "mecanico" "servicio" "fecha"; }
+    .nueva-orden-page .ordenes-cabecera { grid-template-columns: minmax(0, 1fr); grid-template-areas: "vehiculo" "mecanico" "fecha"; }
     .nueva-orden-page .ordenes-agregar { grid-template-columns: minmax(0, 1fr) 88px; }
     .nueva-orden-page .ordenes-agregar .ordenes-selector { grid-column: 1 / -1; }
     .nueva-orden-page #orden-boton-agregar-repuesto { grid-column: 1 / -1; width: 100%; margin-top: 0; }

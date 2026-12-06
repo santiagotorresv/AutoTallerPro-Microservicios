@@ -1,0 +1,92 @@
+@model AutoTallerPro.Frontend.Pages.Ordenes.DetalleOrdenMostrado
+@{
+    var orden = Model.Orden;
+    var cabecera = orden.Cabecera;
+    var estado = PresentacionOrden.Estado(cabecera.Estado);
+}
+
+<section class="ordenes-detalle-seccion" aria-labelledby="orden-detalle-general">
+    <h3 id="orden-detalle-general">Información general de la orden</h3>
+    <dl class="ordenes-datos">
+        <div><dt>Referencia</dt><dd class="ordenes-referencia">@cabecera.Id</dd></div>
+        <div><dt>Fecha de creación</dt><dd>@PresentacionOrden.FechaBolivia(cabecera.FechaCreacion).ToString("dd/MM/yyyy HH:mm")</dd></div>
+        <div><dt>Estado</dt><dd><span class="ordenes-estado @estado.Clase">@estado.Texto</span></dd></div>
+        <div><dt>Total registrado</dt><dd>@PresentacionOrden.Importe(cabecera.Total)</dd></div>
+    </dl>
+</section>
+
+<section class="ordenes-detalle-seccion" aria-labelledby="orden-detalle-vehiculo">
+    <h3 id="orden-detalle-vehiculo">Vehículo y cliente</h3>
+    <dl class="ordenes-datos">
+        <div><dt>Placa</dt><dd>@(orden.Vehiculo?.Placa ?? "Sin datos de catálogo")</dd></div>
+        <div><dt>Marca</dt><dd>@(orden.Vehiculo?.Marca ?? "Sin datos")</dd></div>
+        <div><dt>Modelo</dt><dd>@(orden.Vehiculo?.Modelo ?? "Sin datos")</dd></div>
+        <div><dt>Cliente</dt><dd>@(orden.Cliente?.Nombre ?? "Sin datos de catálogo")</dd></div>
+        <div><dt>CI/NIT</dt><dd>@(orden.Cliente?.Documento ?? "Sin datos")</dd></div>
+        <div><dt>Celular</dt><dd>@(orden.Cliente?.Telefono ?? "Sin datos")</dd></div>
+        @if (orden.Vehiculo is null) { <div><dt>ID del vehículo</dt><dd class="ordenes-referencia">@cabecera.VehiculoId</dd></div> }
+        @if (orden.Cliente is null) { <div><dt>ID del cliente</dt><dd class="ordenes-referencia">@cabecera.ClienteId</dd></div> }
+    </dl>
+</section>
+
+<section class="ordenes-detalle-seccion" aria-labelledby="orden-detalle-mecanico">
+    <h3 id="orden-detalle-mecanico">Mecánico responsable</h3>
+    <dl class="ordenes-datos">
+        <div><dt>Nombre</dt><dd>@(orden.Mecanico ?? (cabecera.MecanicoId is null ? "Sin asignar" : "Sin datos de catálogo"))</dd></div>
+        @if (orden.Mecanico is null && cabecera.MecanicoId is not null)
+        {
+            <div><dt>ID del mecánico</dt><dd class="ordenes-referencia">@cabecera.MecanicoId</dd></div>
+        }
+    </dl>
+</section>
+
+<section class="ordenes-detalle-seccion" aria-labelledby="orden-detalle-servicios">
+    <h3 id="orden-detalle-servicios">Servicios de la orden</h3>
+    @if (Model.Lineas.Count == 0)
+    {
+        <p>No hay líneas de servicios registradas.</p>
+    }
+    else
+    {
+        <div class="table-container">
+            <table class="orders-table ordenes-productos-table">
+                <caption class="ordenes-solo-lectores">Servicios e importes registrados</caption>
+                <thead>
+                    <tr><th scope="col">Servicio</th><th scope="col">Cantidad</th><th scope="col">Precio unitario</th><th scope="col">Importe</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var linea in Model.Lineas)
+                    {
+                        <tr>
+                            <td class="ordenes-referencia">@(Model.NombresServicios.GetValueOrDefault(linea.ServicioId) ?? linea.ServicioId.ToString("D"))</td>
+                            <td>@linea.Cantidad</td>
+                            <td>@PresentacionOrden.Importe(linea.PrecioUnitarioCapturado)</td>
+                            <td class="ordenes-total">@PresentacionOrden.Importe(linea.ImporteCapturado)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    <dl class="ordenes-datos">
+        <div><dt>Subtotal</dt><dd>@PresentacionOrden.Importe(cabecera.Subtotal)</dd></div>
+        <div><dt>Impuesto</dt><dd>@PresentacionOrden.Importe(cabecera.Impuesto)</dd></div>
+        <div><dt>Total</dt><dd>@PresentacionOrden.Importe(cabecera.Total)</dd></div>
+    </dl>
+</section>
+
+<section class="ordenes-detalle-seccion" aria-labelledby="orden-detalle-auditoria">
+    <h3 id="orden-detalle-auditoria">Auditoría</h3>
+    <p class="ordenes-detalle-zona">Horas de Bolivia (UTC−4).</p>
+    <dl class="ordenes-datos">
+        <div><dt>ID de quien creó la orden</dt><dd class="ordenes-referencia">@(cabecera.Creador?.Sujeto ?? "Sin datos")</dd></div>
+        @if (cabecera.FechaAnulacion is { } fecha)
+        {
+            <div><dt>Fecha de anulación</dt><dd>@PresentacionOrden.FechaBolivia(fecha).ToString("dd/MM/yyyy HH:mm")</dd></div>
+        }
+        @if (cabecera.Anulador is { } anulador)
+        {
+            <div><dt>ID de quien anuló la orden</dt><dd class="ordenes-referencia">@anulador.Sujeto</dd></div>
+        }
+    </dl>
+</section>

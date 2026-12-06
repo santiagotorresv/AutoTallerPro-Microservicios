@@ -1,0 +1,185 @@
+@page
+@model AutoTallerPro.Frontend.Pages.Ordenes.CrearModel
+@using System.Globalization
+@using AutoTallerPro.Frontend.Pages.Shared
+@{
+    ViewData["Title"] = "Crear orden";
+    var fechaOrden = Model.FechaOrden;
+}
+
+<div class="dashboard ordenes-page nueva-orden-page">
+    <div class="dashboard-header">
+        <div><p class="ordenes-kicker">GESTIÓN DE ÓRDENES</p><h1>Nueva orden de trabajo</h1><p>Asigna el trabajo, agrega los servicios y revisa el total.</p></div>
+        <a asp-page="./Index" class="services-btn services-btn-secondary">Volver a órdenes</a>
+    </div>
+
+    <nav class="ordenes-flujo" aria-label="Pasos para crear una orden">
+        <a href="#datos-trabajo" class="ordenes-flujo-paso"><span>1</span><span><strong>Trabajo</strong><small>Vehículo y mecánico</small></span></a>
+        <span class="ordenes-flujo-conector" aria-hidden="true"></span>
+        <a href="#servicios-orden" class="ordenes-flujo-paso"><span>2</span><span><strong>Servicios</strong><small>Selección y cantidades</small></span></a>
+        <span class="ordenes-flujo-conector" aria-hidden="true"></span>
+        <a href="#resumen-orden" class="ordenes-flujo-paso"><span>3</span><span><strong>Confirmar</strong><small>Revisar el total</small></span></a>
+    </nav>
+
+    @if (Model.Aviso is not null) { <div class="alert alert-info" role="status">@Model.Aviso</div> }
+    <div asp-validation-summary="ModelOnly" class="service-validation" role="alert"></div>
+
+    <div class="ordenes-crear-layout">
+        <div class="ordenes-crear-main">
+            <form method="post" id="formulario-orden" asp-page-handler="Guardar"
+                  data-servicios-obligatorios="Agrega al menos un servicio para continuar."
+                  data-restaurar-scroll="@Model.ScrollY"
+                  data-envio-bloqueado="@(Model.EnvioBloqueado ? "true" : "false")"
+                  data-vehiculo-url="@Url.Page("./Crear", "VehiculoSeleccionado")">
+                <partial name="_ContextoNuevaOrden" model="Model" />
+                <input type="hidden" name="Confirmado" value="false" data-orden-confirmado />
+                <input type="hidden" asp-for="IntentoId" />
+                <button type="submit" hidden>Revisar orden</button>
+
+                <section class="recent-orders ordenes-card ordenes-selectores-card" id="datos-trabajo">
+                    <div class="ordenes-titulo-seccion"><span class="ordenes-paso">1</span><div><h2>Vehículo y equipo</h2><p>Elige el vehículo que recibirá el trabajo y el mecánico responsable.</p></div></div>
+                    <div class="ordenes-cabecera">
+                        <div class="ordenes-selector ordenes-selector-vehiculo">
+                            <partial name="_BuscadorAutocompletado" model='new BuscadorAutocompletadoModel
+                            {
+                                Id = "orden-vehiculo", UrlSugerencias = Url.Page("./Crear", "SugerenciasVehiculos")!,
+                                Modo = BuscadorAutocompletadoModel.ModoSeleccionar,
+                                Etiqueta = "Vehículo", Placeholder = "Escribe una placa…",
+                                NombreCampoTexto = "TextoVehiculo", NombreCampoId = "Formulario.VehiculoId",
+                                Texto = Model.Placa ?? (Model.Formulario.VehiculoId is null ? "" : "Vehículo no disponible"),
+                                IdSeleccionado = Model.Formulario.VehiculoId?.ToString("D"),
+                                MensajeInicial = "Escribe al menos 2 caracteres de la placa."
+                            }' />
+                            <div class="ordenes-registro-elegido" id="orden-vehiculo-elegido" aria-live="polite" hidden="@(Model.Placa is null)">
+                                <span class="ordenes-elegido-icono" aria-hidden="true">✓</span>
+                                <span><small>Vehículo elegido</small><strong data-elegido-principal>@Model.Placa</strong><small data-elegido-secundario>@Model.DetalleVehiculo</small></span>
+                                <button type="button" class="ordenes-cambiar-eleccion" data-cambiar-eleccion="orden-vehiculo">Cambiar</button>
+                            </div>
+                            <p class="ordenes-ayuda">El cliente será el propietario del vehículo seleccionado.</p>
+                            <p id="orden-vehiculo-aviso" class="ordenes-ayuda" role="status"></p>
+                            <span asp-validation-for="Formulario.VehiculoId" class="service-validation"></span>
+                            <div class="ordenes-altas">
+                                <button type="submit" asp-page-handler="NuevoVehiculo" formnovalidate data-alta-vehiculo class="services-btn services-btn-secondary"
+                                        disabled="@Model.EnvioBloqueado">Nuevo vehículo</button>
+                            </div>
+                        </div>
+
+                        <div class="ordenes-selector ordenes-selector-mecanico">
+                            <partial name="_BuscadorAutocompletado" model='new BuscadorAutocompletadoModel
+                            {
+                                Id = "orden-mecanico", UrlSugerencias = Url.Page("./Crear", "SugerenciasMecanicos")!,
+                                Modo = BuscadorAutocompletadoModel.ModoSeleccionar,
+                                UmbralMinimoCaracteres = 0, LimiteSugerencias = 30, MostrarAlEnfocar = true,
+                                MensajeInicial = "Selecciona un mecánico activo o escribe para buscar.",
+                                Etiqueta = "Mecánico responsable", Placeholder = "Selecciona o escribe para filtrar mecánicos…",
+                                NombreCampoTexto = "TextoMecanico", NombreCampoId = "Formulario.MecanicoId",
+                                Texto = Model.NombreMecanico ?? (Model.Formulario.MecanicoId is null ? "" : "Mecánico no disponible"),
+                                IdSeleccionado = Model.Formulario.MecanicoId
+                            }' />
+                            <div class="ordenes-registro-elegido" id="orden-mecanico-elegido" aria-live="polite" hidden="@(Model.NombreMecanico is null)">
+                                <span class="ordenes-elegido-icono" aria-hidden="true">✓</span>
+                                <span><small>Mecánico elegido</small><strong data-elegido-principal>@Model.NombreMecanico</strong><small data-elegido-secundario>@Model.Especialidad</small></span>
+                                <button type="button" class="ordenes-cambiar-eleccion" data-cambiar-eleccion="orden-mecanico">Cambiar</button>
+                            </div>
+                            <span asp-validation-for="Formulario.MecanicoId" class="service-validation"></span>
+                        </div>
+                        <div class="ordenes-fecha">
+                            <span id="orden-fecha-etiqueta">Fecha de referencia</span>
+                            <time class="service-input" aria-labelledby="orden-fecha-etiqueta"
+                                  datetime="@fechaOrden.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@fechaOrden.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)</time>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="recent-orders ordenes-card ordenes-selectores-card" id="servicios-orden">
+                    <div class="ordenes-titulo-seccion"><span class="ordenes-paso">2</span><div><h2>Trabajo a realizar</h2><p>Agrega uno o varios servicios y ajusta sus cantidades.</p></div></div>
+                    <div class="ordenes-selector ordenes-servicios-selector ordenes-selector-servicio">
+                        <partial name="_BuscadorAutocompletado" model='new BuscadorAutocompletadoModel
+                        {
+                            Id = "orden-servicio", UrlSugerencias = Url.Page("./Crear", "SugerenciasServicios")!,
+                            Modo = BuscadorAutocompletadoModel.ModoSeleccionar,
+                            UmbralMinimoCaracteres = 0, LimiteSugerencias = 30, MostrarAlEnfocar = true,
+                            MensajeInicial = "Selecciona un servicio activo o escribe para buscar.",
+                            Etiqueta = "Servicio", Placeholder = "Selecciona o escribe para filtrar servicios…",
+                            NombreCampoTexto = "TextoServicio", NombreCampoId = "Formulario.ServicioPendienteId",
+                            Texto = Model.ServicioPendiente?.Nombre ?? "", IdSeleccionado = Model.ServicioPendiente?.Id.ToString("D")
+                        }' />
+                        <div class="ordenes-registro-elegido" id="orden-servicio-elegido" aria-live="polite"
+                             data-precio-unitario="@Model.ServicioPendiente?.PrecioUnitario?.ToString(CultureInfo.InvariantCulture)"
+                             data-categoria="@Model.ServicioPendiente?.Categoria" hidden="@(Model.ServicioPendiente is null)">
+                            <span class="ordenes-elegido-icono" aria-hidden="true">✓</span>
+                            <span><small>Servicio listo para agregar</small><strong data-elegido-principal>@Model.ServicioPendiente?.Nombre</strong><small data-elegido-secundario>@(Model.ServicioPendiente is { } pendiente ? $"{pendiente.Categoria} · Bs. {pendiente.PrecioUnitario?.ToString("N2", CrearModel.Cultura)}" : "")</small></span>
+                            <button type="button" class="ordenes-cambiar-eleccion" data-cambiar-eleccion="orden-servicio">Cambiar</button>
+                        </div>
+                        <div class="ordenes-servicio-agregar">
+                            <button type="button" id="orden-agregar-servicio" class="services-btn services-btn-secondary" disabled="@(Model.ServicioPendiente is null)">Agregar servicio</button>
+                        </div>
+                        <p id="orden-servicio-mensaje" class="ordenes-ayuda" role="status" aria-live="polite"></p>
+                        <span asp-validation-for="Formulario.Lineas" class="service-validation"></span>
+                        <div id="orden-servicios-seleccionados" class="ordenes-servicios-seleccionados" aria-label="Servicios agregados a la orden">
+                            @foreach (var servicio in Model.ServiciosSeleccionados)
+                            {
+                                <partial name="_LineaServicio" model="servicio" />
+                            }
+                        </div>
+                        <template id="orden-linea-plantilla">
+                            <partial name="_LineaServicio" model='new LineaServicioMostrada(Guid.Empty, 1, "", null, "")' />
+                        </template>
+                    </div>
+                </section>
+            </form>
+        </div>
+        <aside class="ordenes-crear-aside">
+            <section class="recent-orders ordenes-card ordenes-resumen-card" id="resumen-orden">
+                <div class="ordenes-titulo-seccion"><span class="ordenes-paso">3</span><div><h2>Revisa y confirma</h2><p>Verifica los servicios y el total estimado antes de continuar.</p></div></div>
+                <div class="ordenes-servicios-resumen" aria-live="polite">
+                    <h3>Servicios incluidos <span id="orden-servicios-cantidad">@Model.ServiciosSeleccionados.Count</span></h3>
+                    <p id="orden-servicios-vacio" hidden="@(Model.ServiciosSeleccionados.Count > 0)">Agrega uno o más servicios para completar la orden.</p>
+                    <ul id="orden-servicios-resumen-lista">
+                        @foreach (var servicio in Model.ServiciosSeleccionados)
+                        {
+                            <li><span>@servicio.Nombre · @servicio.Cantidad</span><strong>@(servicio.Importe is { } importe ? $"Bs. {importe.ToString("N2", CrearModel.Cultura)}" : "Sin confirmar")</strong></li>
+                        }
+                    </ul>
+                </div>
+                <div class="ordenes-guardar">
+                    <span class="ordenes-total-estimado">Total estimado <strong data-total-estimado>@(Model.TotalEstimado is { } total ? $"Bs. {total.ToString("N2", CrearModel.Cultura)}" : "Sin confirmar")</strong></span>
+                    <p class="ordenes-ayuda">La disponibilidad y el importe final se confirman al registrar la orden.</p>
+                    <p class="service-validation" id="orden-confirmacion-error" role="alert"></p>
+                    <button type="submit" id="orden-revisar" form="formulario-orden" class="services-btn services-btn-primary"
+                            disabled="@Model.EnvioBloqueado">Revisar y confirmar orden</button>
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+
+<dialog id="confirmar-orden-dialog" class="orden-confirmacion-dialog"
+        aria-labelledby="confirmar-orden-titulo" aria-describedby="confirmar-orden-descripcion">
+    <div class="orden-confirmacion-cabecera">
+        <span class="orden-confirmacion-icono" aria-hidden="true">✓</span>
+        <div>
+            <h2 id="confirmar-orden-titulo">Confirmar orden</h2>
+            <p id="confirmar-orden-descripcion">Revisa los datos antes de confirmar.</p>
+        </div>
+    </div>
+    <p class="orden-confirmacion-mensaje">@(Model.CreacionHabilitada
+        ? "Al confirmar, se enviará la solicitud. Podrás consultar el estado devuelto por el servicio."
+        : "Por ahora, la confirmación conserva el borrador. El registro de órdenes está pendiente de integración.")</p>
+    <div class="orden-confirmacion-acciones">
+        <button type="button" class="services-btn services-btn-secondary" data-cancelar-confirmacion autofocus>Seguir revisando</button>
+        <button type="button" class="services-btn services-btn-primary" data-confirmar-orden>@(Model.CreacionHabilitada ? "Enviar solicitud" : "Confirmar borrador")</button>
+    </div>
+</dialog>
+<noscript><p class="alert alert-info">Activa JavaScript para usar los buscadores y confirmar el borrador.</p></noscript>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/autocompletado.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/nueva-orden.css" asp-append-version="true" />
+}
+
+@section Scripts {
+    <script src="~/js/autocompletado.js" asp-append-version="true"></script>
+    <script src="~/js/nueva-orden.js" asp-append-version="true"></script>
+    <script src="~/js/confirmar-orden.js" asp-append-version="true"></script>
+}

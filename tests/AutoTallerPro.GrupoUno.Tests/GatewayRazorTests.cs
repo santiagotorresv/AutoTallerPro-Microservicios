@@ -27,14 +27,30 @@ internal sealed class SesionPrueba(IOptionsMonitor<AuthenticationSchemeOptions> 
 {
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
+        var sujeto = Request.Headers["X-Prueba-Sujeto"].FirstOrDefault() ?? "usuario-prueba";
+        var emisor = Request.Headers["X-Prueba-Emisor"].FirstOrDefault() ?? TokensPrueba.Emisor;
+        var rol = Request.Headers["X-Prueba-Rol"].FirstOrDefault() ?? "Administrador";
         var propiedades = new AuthenticationProperties();
-        propiedades.StoreTokens([new() { Name = "access_token", Value = TokensPrueba.Crear() }]);
-        return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "Pruebas")], Scheme.Name)), propiedades, Scheme.Name)));
+        propiedades.StoreTokens([new() { Name = "access_token", Value = TokensPrueba.Crear(rol: rol, sujeto: sujeto) }]);
+        var identidad = new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Name, "Pruebas"), new Claim(ClaimTypes.Role, rol),
+            new Claim("iss", emisor), new Claim("sub", sujeto)
+        ], Scheme.Name);
+        var oidc = Context.RequestServices.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>()
+            .Get(OpenIdConnectDefaults.AuthenticationScheme);
+        var datosOidc = JsonSerializer.SerializeToElement(new { iss = emisor, sub = sujeto });
+        foreach (var accion in oidc.ClaimActions)
+            accion.Run(datosOidc, identidad, emisor);
+
+        var usuario = new ClaimsPrincipal(identidad);
+        return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(usuario, propiedades, Scheme.Name)));
     }
 }
-public sealed class GatewayRazorTests
+public sealed partial class GatewayRazorTests
 {
-    [Fact] public async Task RazorGatewayYApisCompletanCrudConSesionDePrueba()
+    private static async Task ConCatalogosAsync(Func<HttpClient, WebApplicationFactory<FrontendAssembly>, Task> prueba,
+        Action<IWebHostBuilder>? configurarFrontend = null)
     {
         var reales = Environment.GetEnvironmentVariable("GRUPO1_PRUEBAS_AISLADAS") == "1";
         string Recurso(string clave) => Environment.GetEnvironmentVariable(clave) ?? throw new InvalidOperationException($"Falta {clave}.");
@@ -80,12 +96,25 @@ public sealed class GatewayRazorTests
             Assert.Equal(HttpStatusCode.OK, (await proxy.GetAsync($"/api/{modulo}/salud")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await proxy.GetAsync("/api/clientes-vehiculos/clientes")).StatusCode);
         proxy.DefaultRequestHeaders.Authorization = new("Bearer", TokensPrueba.Crear());
+        using var frontend = new WebApplicationFactory<FrontendAssembly>().WithWebHostBuilder(builder =>
+        {
+            builder.UseUrls("http://127.0.0.1:0")
+                .ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?> { ["GrupoUno:GatewayUrl"] = proxy.BaseAddress!.ToString() }))
+                .ConfigureServices(sp => sp.AddAuthentication("SesionPrueba").AddScheme<AuthenticationSchemeOptions, SesionPrueba>("SesionPrueba", _ => { }));
+            configurarFrontend?.Invoke(builder);
+        });
+        await prueba(proxy, frontend);
+    }
+
+    [Fact]
+    public Task RazorGatewayYApisCompletanCrudConSesionDePrueba() => ConCatalogosAsync(async (proxy, frontend) =>
+    {
         var propietario = await (await proxy.PostAsJsonAsync("/api/clientes-vehiculos/clientes", new Clientes.Application.DatosCliente("7000001", "Propietario", "71111111", null))).Content.ReadFromJsonAsync<JsonElement>();
         var categoria = await (await proxy.PostAsJsonAsync("/api/servicios/categorias", new Catalogo.Application.DatosCategoriaServicio("Categoría padre", null))).Content.ReadFromJsonAsync<JsonElement>();
-        using var frontend = new WebApplicationFactory<FrontendAssembly>().WithWebHostBuilder(builder => builder
-            .ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?> { ["GrupoUno:GatewayUrl"] = proxy.BaseAddress!.ToString() }))
-            .ConfigureServices(sp => sp.AddAuthentication("SesionPrueba").AddScheme<AuthenticationSchemeOptions, SesionPrueba>("SesionPrueba", _ => { })));
         using var navegador = frontend.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var inicio = await navegador.GetStringAsync("/");
+        foreach (var ruta in new[] { "/Clientes", "/Vehiculos", "/Servicios", "/Mecanicos", "/Administracion/Usuarios", "/Ordenes", "/Reportes" })
+            Assert.Matches($"href=\"{ruta}(?:/Index)?\"", inicio);
         await Formulario(navegador, proxy, "Clientes", "api/clientes-vehiculos/clientes", new() { ["Documento"] = " 7000002 ", ["Nombre"] = " Cliente  Razor ", ["Telefono"] = " 72222222 ", ["Correo"] = " cliente@example.test ", ["Activo"] = "true" }, "Nombre", " Cliente  actualizado ");
         await Formulario(navegador, proxy, "Vehiculos", "api/clientes-vehiculos/vehiculos", new() { ["ClienteId"] = propietario.GetProperty("id").GetString()!, ["Placa"] = "5678XYZ", ["Marca"] = "Toyota", ["Modelo"] = "Corolla", ["Anio"] = "2020", ["Activo"] = "true" }, "Modelo", "Yaris");
         await Formulario(navegador, proxy, "Categorias", "api/servicios/categorias", new() { ["Nombre"] = "Categoría Razor", ["Activo"] = "true" }, "Nombre", "Categoría actualizada");
@@ -93,7 +122,7 @@ public sealed class GatewayRazorTests
         await Formulario(navegador, proxy, "Mecanicos", "api/mecanicos/mecanicos", new() { ["Nombres"] = "Ana", ["Apellidos"] = "Pérez", ["Documento"] = "5000003", ["Telefono"] = "73333333", ["Especialidad"] = "Electricidad", ["Activo"] = "true" }, "Apellidos", "López");
         Assert.Equal(HttpStatusCode.OK, (await proxy.DeleteAsync("/api/clientes-vehiculos/clientes/" + propietario.GetProperty("id").GetString())).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await proxy.DeleteAsync("/api/servicios/categorias/" + categoria.GetProperty("id").GetString())).StatusCode);
-    }
+    });
     [Fact]
     public async Task ConfirmacionDeCambioDeContrasenaPermiteRegresarAInicio()
     {
@@ -111,13 +140,23 @@ public sealed class GatewayRazorTests
     [Theory] [InlineData("Clientes")] [InlineData("Vehiculos")] [InlineData("Categorias")] [InlineData("Servicios")] [InlineData("Mecanicos")]
     public async Task PaginasSinSesionRedirigenAlInicioDeSesion(string modulo)
     {
+        await VerificarRetoOidcAsync([$"/{modulo}/Index", $"/{modulo}/Crear"]);
+    }
+
+    [Fact]
+    public Task OrdenesYReportesSinSesionSolicitanInicioOidc() =>
+        VerificarRetoOidcAsync(["/Ordenes", "/Ordenes/Crear", "/Ordenes/Comprobante", "/Ordenes/Progreso/" + Guid.NewGuid(),
+            "/Reportes", "/Reportes/Ordenes", "/Reportes/Servicios"]);
+
+    private static async Task VerificarRetoOidcAsync(string[] paginas)
+    {
         const string autorizacion = "http://127.0.0.1:8180/realms/autotaller/protocol/openid-connect/auth";
         using var fabrica = new WebApplicationFactory<FrontendAssembly>().WithWebHostBuilder(builder => builder.ConfigureServices(sp =>
             sp.Configure<OpenIdConnectOptions>(OpenIdConnectDefaults.AuthenticationScheme, o => o.Configuration = new OpenIdConnectConfiguration { AuthorizationEndpoint = autorizacion })));
         using var navegador = fabrica.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        foreach (var pagina in new[] { "Index", "Crear" })
+        foreach (var pagina in paginas)
         {
-            var respuesta = await navegador.GetAsync($"/{modulo}/{pagina}");
+            using var respuesta = await navegador.GetAsync(pagina);
             Assert.Equal(HttpStatusCode.Redirect, respuesta.StatusCode);
             Assert.StartsWith(autorizacion, respuesta.Headers.Location!.ToString());
         }

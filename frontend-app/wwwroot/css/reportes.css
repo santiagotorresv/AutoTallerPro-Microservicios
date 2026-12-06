@@ -1,0 +1,334 @@
+.centro-reportes {
+    max-width: 1150px;
+    margin: 0 auto;
+    padding: 36px 20px;
+    color: var(--text-primary);
+}
+
+.centro-reportes h1 {
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.centro-reportes .descripcion {
+    color: var(--text-secondary);
+    margin-bottom: 32px;
+}
+
+.centro-reportes .tarjetas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    gap: 20px;
+}
+
+.centro-reportes .tarjeta {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    transition: border-color .2s, transform .2s;
+}
+
+.centro-reportes .tarjeta:hover {
+    border-color: var(--primary);
+    transform: translateY(-2px);
+}
+
+.centro-reportes .icono {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: var(--primary-soft);
+    color: var(--primary-hover);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 25px;
+}
+
+.centro-reportes .tarjeta h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.centro-reportes .tarjeta p {
+    color: var(--text-secondary);
+    flex: 1;
+    margin: 0;
+    line-height: 1.6;
+}
+
+.centro-reportes .enlace {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--primary);
+    color: #fff;
+    border-radius: var(--radius-sm);
+    padding: 12px 20px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background .2s;
+}
+
+.centro-reportes .enlace:hover {
+    background: var(--primary-hover);
+    color: #fff;
+}
+
+.centro-reportes .enlace:focus-visible {
+    outline: 2px solid var(--primary-hover);
+    outline-offset: 3px;
+}
+.reporte-taller {
+    max-width: 1400px;
+    color: var(--text-primary);
+}
+
+.reporte-taller h1 {
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+.reporte-taller .filtros {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 22px;
+    margin-bottom: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+    gap: 16px;
+    align-items: end;
+}
+
+.reporte-taller .form-label {
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 0.85rem;
+    display: block;
+    margin-bottom: 6px;
+}
+
+.reporte-taller .form-control,
+.reporte-taller .form-select {
+    background-color: var(--surface-light);
+    color: var(--text-primary);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-sm);
+    min-height: 40px;
+    width: 100%;
+}
+
+.reporte-taller input[type="date"] { color-scheme: dark; }
+
+
+
+.reporte-taller .btn {
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    padding: 8px 16px;
+    font-size: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.reporte-taller .btn-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+}
+
+.reporte-taller .btn-primary:hover {
+    background: var(--primary-hover);
+}
+
+.reporte-taller .btn-outline-secondary {
+    color: var(--primary-hover);
+    border-color: var(--primary);
+}
+
+.reporte-taller .btn-outline-secondary:hover {
+    background: var(--primary);
+    color: #fff;
+}
+
+.reporte-taller .estadisticas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.reporte-taller .estadistica {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.reporte-taller .estadistica .etiqueta {
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.reporte-taller .estadistica .valor {
+    color: var(--text-primary);
+    font-size: 1.75rem;
+    font-weight: 700;
+}
+
+.reporte-taller .estadistica:first-child {
+    border-top: 3px solid var(--primary);
+}
+
+.reporte-taller .table-responsive {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: auto;
+    margin-bottom: 20px;
+}
+
+.reporte-taller table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.reporte-taller th {
+    background: var(--surface-light);
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-align: left;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+
+.reporte-taller td {
+    color: var(--text-primary);
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
+    vertical-align: middle;
+}
+
+.reporte-taller td.text-end {
+    text-align: right;
+}
+
+
+
+
+
+
+
+.reporte-taller .vacío {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-secondary);
+}
+
+.reporte-taller .alerta {
+    background: var(--surface-light);
+    color: var(--text-primary);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    margin-bottom: 16px;
+    font-size: 0.9rem;
+}
+
+
+
+.reporte-taller .grafico-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.reporte-taller .grafico-panel h2 {
+    color: var(--text-primary);
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0 0 14px;
+}
+
+.reporte-taller .grafico-barra {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    height: 30px;
+}
+
+.reporte-taller .grafico-etiqueta {
+    width: 150px;
+    flex-shrink: 0;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.reporte-taller .grafico-progreso {
+    flex: 1;
+    height: 100%;
+    background: var(--surface-hover);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    position: relative;
+}
+
+.reporte-taller .grafico-relleno {
+    height: 100%;
+    background: var(--primary);
+    border-radius: var(--radius-sm);
+    transition: width 0.5s ease;
+}
+
+.reporte-taller .grafico-valor {
+    width: 110px;
+    flex-shrink: 0;
+    text-align: right;
+    font-size: 0.85rem;
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.reporte-navegacion {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.reporte-taller .text-muted { color: var(--text-secondary) !important; }
+.reporte-taller .reporte-servicios { margin: 0; padding-inline-start: 1rem; min-width: 10rem; }
+.reporte-taller .reporte-identificador { min-width: 8rem; overflow-wrap: anywhere; }
+.reporte-taller .reporte-importe { white-space: nowrap; }
+
+@media (max-width: 768px) {
+    .reporte-taller .grafico-barra {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+        height: auto;
+    }
+
+    .reporte-taller .grafico-progreso { grid-area: 2 / 1 / 3 / -1; height: 12px; }
+    .reporte-taller .grafico-etiqueta { width: auto; white-space: normal; overflow-wrap: anywhere; }
+}

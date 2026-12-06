@@ -1,0 +1,31 @@
+@page
+@model AutoTallerPro.Frontend.Pages.Ordenes.VehiculoModel
+@{
+    ViewData["Title"] = "Nuevo vehículo";
+    ViewData["Opciones"] = Model.Opciones;
+}
+
+<div class="dashboard grupo-uno-page">
+    <div class="dashboard-header">
+        <div><h1>@ViewData["Title"]</h1><p>Registra el vehículo y regresa a tu orden.</p></div>
+        <a asp-page="./Crear" asp-route-borradorId="@Model.BorradorId" class="services-btn services-btn-secondary">Volver a la orden</a>
+    </div>
+    <section class="service-form-card">
+        <div class="service-form-header"><div><h2>Datos del vehículo</h2><p>Los campos con * son obligatorios.</p></div></div>
+        <form method="post" class="service-form" data-crud-form>
+            <input type="hidden" asp-for="BorradorId" />
+            <div asp-validation-summary="ModelOnly" class="service-validation-summary" role="alert"></div>
+            <partial name="~/Pages/Vehiculos/_Campos.cshtml" for="Input" view-data="ViewData" />
+            <div class="service-form-actions">
+                <a asp-page="./Crear" asp-route-borradorId="@Model.BorradorId" class="services-btn services-btn-secondary">Cancelar</a>
+                <button type="submit" class="services-btn services-btn-primary">Guardar vehículo</button>
+            </div>
+        </form>
+    </section>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/vehiculos.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/grupo-uno.css" asp-append-version="true" />
+}
+@section Scripts { <partial name="_ScriptsGrupoUno" /> }
