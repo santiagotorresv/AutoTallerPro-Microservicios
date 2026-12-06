@@ -1,0 +1,215 @@
+@page
+@model AutoTallerPro.Frontend.Pages.Ordenes.IndexModel
+@using AutoTallerPro.Frontend.Pages.Shared
+@using AutoTallerPro.Frontend.Seguridad
+@{
+    ViewData["Title"] = "Gestión de órdenes";
+    var esAdministrador = User.IsInRole(SesionKeycloak.Administrador);
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/autocompletado.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ordenes.css" asp-append-version="true" />
+}
+
+<div class="dashboard ordenes-page">
+    <div class="dashboard-header">
+        <div>
+            <p class="ordenes-kicker">AUTOTALLER PRO</p>
+            <h1>Gestión de órdenes</h1>
+            <p>Busca, revisa y administra las órdenes de trabajo del taller.</p>
+        </div>
+        <a asp-page="./Crear" class="services-btn services-btn-primary">+ Nueva orden</a>
+    </div>
+
+    <form method="get" asp-page="./Index" id="ordenes-busqueda" aria-label="Filtros de órdenes">
+        <div class="services-actions ordenes-buscador-toolbar" role="search">
+            <partial name="_BuscadorAutocompletado" model='new BuscadorAutocompletadoModel
+            {
+                Id = "ordenes-autocompletado",
+                UrlSugerencias = Url.Page("./Index", "Sugerencias", new { Model.Estado, Fecha = Model.FechaFiltro })!,
+                Modo = BuscadorAutocompletadoModel.ModoFiltrar,
+                Etiqueta = "Buscar órdenes",
+                Placeholder = "Buscar por referencia o placa…",
+                NombreCampoTexto = nameof(Model.TerminoBusqueda),
+                NombreCampoId = nameof(Model.OrdenSeleccionadaId),
+                Texto = Model.TerminoBusqueda ?? "",
+                IdSeleccionado = Model.OrdenSeleccionadaId?.ToString("D"),
+                MensajeInicial = "Escribe al menos 2 caracteres para ver sugerencias."
+            }' />
+            <button type="submit" class="services-btn services-btn-secondary">Buscar</button>
+        </div>
+
+        <div class="ordenes-filtros" aria-label="Filtros adicionales">
+            <div class="ordenes-campo">
+                <label asp-for="Estado">Estado</label>
+                <select asp-for="Estado" class="ordenes-control">
+                    <option value="">Todos</option>
+                    @foreach (var estado in Enum.GetValues<EstadoOrden>().Where(estado => estado != EstadoOrden.Desconocido))
+                    {
+                        <option value="@estado">@PresentacionOrden.Estado(estado).Texto</option>
+                    }
+                </select>
+            </div>
+            <div class="ordenes-campo">
+                <label asp-for="Fecha">Fecha de creación</label>
+                <input asp-for="Fecha" type="date" asp-format="{0:yyyy-MM-dd}" class="ordenes-control" />
+            </div>
+            <div class="ordenes-acciones">
+                <button type="submit" class="services-btn services-btn-primary">Aplicar filtros</button>
+                <button type="submit" class="services-btn services-btn-secondary">Refrescar</button>
+                <a asp-page="./Index" class="services-btn services-btn-secondary">Limpiar filtros</a>
+            </div>
+        </div>
+    </form>
+
+    <div asp-validation-summary="All" class="ordenes-validacion" role="alert"></div>
+
+    @if (Model.Aviso is not null)
+    {
+        <div class="orden-comprobante-aviso" role="status">@Model.Aviso</div>
+    }
+    @if (Model.AvisoCatalogos is not null)
+    {
+        <div class="alert alert-warning" role="status">@Model.AvisoCatalogos</div>
+    }
+
+    <section class="recent-orders" aria-labelledby="ordenes-listado-titulo">
+        <div class="section-header">
+            <div>
+                <h2 id="ordenes-listado-titulo">Órdenes registradas</h2>
+                @if (Model.ErrorConsulta is null && ViewData.ModelState.IsValid)
+                {
+                    <p class="ordenes-resultado">@Model.Ordenes.Count @(Model.Ordenes.Count == 1 ? "orden encontrada" : "órdenes encontradas")</p>
+                }
+            </div>
+        </div>
+
+        @if (Model.ErrorConsulta is not null)
+        {
+            <div class="services-empty" role="alert"><strong>@Model.ErrorConsulta</strong></div>
+        }
+        else if (ViewData.ModelState.IsValid && Model.Ordenes.Count == 0)
+        {
+            <div class="services-empty">
+                <strong>@(Model.TieneFiltros ? "No se encontraron órdenes con los filtros seleccionados." : "No existen órdenes registradas.")</strong>
+                <span>Refresca el listado o limpia los filtros para volver a consultar.</span>
+            </div>
+        }
+        else if (ViewData.ModelState.IsValid)
+        {
+            <div class="table-container">
+                <table class="orders-table ordenes-table">
+                    <caption class="ordenes-solo-lectores">Listado de órdenes de trabajo</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Fecha de creación</th>
+                            <th scope="col">Placa</th>
+                            <th scope="col">Cliente</th>
+                            <th scope="col">Mecánico</th>
+                            <th scope="col">Total</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col">Creado por (ID)</th>
+                            <th scope="col">Consulta</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var orden in Model.Ordenes)
+                        {
+                            var cabecera = orden.Cabecera;
+                            var estado = PresentacionOrden.Estado(cabecera.Estado);
+                            var placa = orden.Vehiculo?.Placa;
+                            var referencia = placa ?? cabecera.Id.ToString("D");
+                            <tr>
+                                <td><time datetime="@cabecera.FechaCreacion.ToString("O")">@PresentacionOrden.FechaBolivia(cabecera.FechaCreacion).ToString("dd/MM/yyyy")</time></td>
+                                <td><span class="ordenes-placa">@(placa ?? "Sin datos")</span></td>
+                                <td>@(orden.Cliente?.Nombre ?? "Sin datos")</td>
+                                <td>@(orden.Mecanico ?? (cabecera.MecanicoId is null ? "Sin asignar" : "Sin datos"))</td>
+                                <td class="ordenes-total">@PresentacionOrden.Importe(cabecera.Total)</td>
+                                <td><span class="ordenes-estado @estado.Clase">@estado.Texto</span></td>
+                                <td class="ordenes-referencia">@(cabecera.Creador?.Sujeto ?? "Sin datos")</td>
+                                <td>
+                                    <div class="ordenes-acciones-fila">
+                                        <button type="button" class="services-btn services-btn-secondary"
+                                                data-ver-orden data-detalle-url="@Url.Page("./Index", "Detalle", new { id = cabecera.Id })"
+                                                aria-label="Ver orden @referencia"
+                                                aria-haspopup="dialog" aria-controls="orden-detalle-dialog">Ver</button>
+                                        @if (cabecera.Estado == EstadoOrden.Confirmada)
+                                        {
+                                            <a asp-page="./Comprobante" asp-route-id="@cabecera.Id" class="services-btn services-btn-secondary"
+                                               data-ver-comprobante data-archivo-url="@Url.Page("./Comprobante", "Archivo", new { id = cabecera.Id })"
+                                               aria-haspopup="dialog" aria-controls="orden-comprobante-dialog">Comprobante</a>
+                                        }
+                                        @if (esAdministrador && cabecera.Estado == EstadoOrden.Confirmada)
+                                        {
+                                            <form method="post" asp-page-handler="Anular" asp-route-id="@cabecera.Id" data-confirmar-anulacion>
+                                                <input type="hidden" name="Estado" value="@Model.Estado" />
+                                                <input type="hidden" name="Fecha" value="@Model.FechaFiltro" />
+                                                <input type="hidden" name="TerminoBusqueda" value="@Model.TerminoBusqueda" />
+                                                <input type="hidden" name="OrdenSeleccionadaId" value="@Model.OrdenSeleccionadaId" />
+                                                <input type="hidden" name="Confirmado" value="false" />
+                                                <button type="submit" class="services-btn services-btn-secondary ordenes-anular-btn"
+                                                        aria-label="Anular orden @referencia" aria-haspopup="dialog" aria-controls="anular-orden-dialog"
+                                                        disabled="@(!Model.AnulacionDisponible)"
+                                                        title="@(Model.AnulacionDisponible ? null : "Anulación pendiente de integración")">Anular</button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+
+<dialog id="anular-orden-dialog" class="orden-confirmacion-dialog"
+        aria-labelledby="anular-orden-titulo" aria-describedby="anular-orden-descripcion">
+    <div class="orden-confirmacion-cabecera">
+        <span class="orden-confirmacion-icono orden-confirmacion-icono-alerta" aria-hidden="true">!</span>
+        <div>
+            <h2 id="anular-orden-titulo">Anular orden</h2>
+            <p id="anular-orden-descripcion">Confirma la acción antes de continuar.</p>
+        </div>
+    </div>
+    <p class="orden-confirmacion-mensaje">La orden se mostrará como anulada cuando el servicio confirme el resultado de la restauración.</p>
+    <div class="orden-confirmacion-acciones">
+        <button type="button" class="services-btn services-btn-secondary" data-cancelar-anulacion autofocus>Conservar orden</button>
+        <button type="button" class="services-btn services-btn-danger" data-ejecutar-anulacion>Confirmar anulación</button>
+    </div>
+</dialog>
+
+<dialog id="orden-detalle-dialog" class="ordenes-dialog"
+        aria-labelledby="orden-detalle-titulo" aria-describedby="orden-detalle-descripcion">
+    <div class="ordenes-dialog-header">
+        <div>
+            <h2 id="orden-detalle-titulo">Detalle de la orden</h2>
+            <p id="orden-detalle-descripcion">Consulta de solo lectura.</p>
+        </div>
+        <button type="button" class="services-btn services-btn-secondary" data-cerrar-detalle autofocus>Cerrar</button>
+    </div>
+    <div class="ordenes-dialog-body">
+        <p id="orden-detalle-estado" role="status" aria-live="polite"></p>
+        <div id="orden-detalle-contenido" aria-busy="false"></div>
+    </div>
+</dialog>
+
+<dialog id="orden-comprobante-dialog" class="ordenes-dialog ordenes-comprobante-dialog"
+        aria-labelledby="orden-comprobante-titulo">
+    <div class="ordenes-dialog-header">
+        <h2 id="orden-comprobante-titulo">Comprobante de la orden</h2>
+        <button type="button" class="services-btn services-btn-secondary" data-cerrar-comprobante autofocus>Cerrar</button>
+    </div>
+    <div class="ordenes-dialog-body">
+        <partial name="_VisorComprobante" />
+    </div>
+</dialog>
+
+@section Scripts {
+    <script src="~/js/autocompletado.js" asp-append-version="true"></script>
+    <script src="~/js/ordenes-buscador.js" asp-append-version="true"></script>
+    <script src="~/js/ordenes.js" asp-append-version="true"></script>
+    <script src="~/js/orden-comprobante.js" asp-append-version="true"></script>
+}

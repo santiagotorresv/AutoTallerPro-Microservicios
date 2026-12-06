@@ -1,0 +1,39 @@
+@page
+@{
+    ViewData["Title"] = "Centro de Reportes";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/reportes.css" asp-append-version="true" />
+}
+
+<div class="centro-reportes">
+    <h1>Centro de Reportes</h1>
+    <p class="descripcion">
+        Consulta las órdenes de trabajo y los importes por categoría de servicio.
+    </p>
+
+    <div class="tarjetas">
+        <section class="tarjeta">
+            <div class="icono" aria-hidden="true">▤</div>
+            <h2>Órdenes de trabajo</h2>
+            <p>
+                Consulta las órdenes registradas por período y ordénalas por fecha o total.
+            </p>
+            <a asp-page="/Reportes/Ordenes/Index" class="enlace">
+                Ver reporte de órdenes
+            </a>
+        </section>
+
+        <section class="tarjeta">
+            <div class="icono" aria-hidden="true">▥</div>
+            <h2>Resumen de servicios</h2>
+            <p>
+                Consulta las cantidades e importes de las órdenes confirmadas por categoría de servicio.
+            </p>
+            <a asp-page="/Reportes/Servicios/Index" class="enlace">
+                Ver resumen de servicios
+            </a>
+        </section>
+    </div>
+</div>

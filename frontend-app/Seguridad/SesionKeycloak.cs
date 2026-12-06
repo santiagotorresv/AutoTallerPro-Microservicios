@@ -55,6 +55,7 @@ public static class SesionKeycloak
                 opciones.UsePkce = true;
                 opciones.SaveTokens = true;
                 opciones.MapInboundClaims = false;
+                opciones.ClaimActions.Remove("iss");
                 opciones.Scope.Clear();
                 opciones.Scope.Add("openid");
                 opciones.Scope.Add("profile");

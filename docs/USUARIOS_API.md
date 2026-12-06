@@ -55,6 +55,10 @@ invitación, verifica el correo y elige su contraseña en Keycloak. Antes
 de completar esas acciones, la cuenta puede figurar habilitada aunque
 todavía esté pendiente de invitación.
 
+Si falla una regla conocida de nombre o apellido, la API agrega a su respuesta
+HTTP 400 un objeto `errors` con las claves `nombre` o `apellido` y los mensajes
+de cada campo. Se mantienen los códigos `datos_invalidos` y `perfil_rechazado`.
+
 ```http
 HTTP/1.1 201 Created
 Location: ./usuarios/42

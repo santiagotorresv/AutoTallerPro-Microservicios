@@ -33,12 +33,23 @@ Script preparado: `microservices/clientes-vehiculos/AutoTallerPro.ClientesVehicu
 Incluye transacción, `CREATE TABLE IF NOT EXISTS`, índices únicos por `upper(documento)` y `upper(placa)` e índice del propietario.
 `002_placa_extranjera.sql`, en la misma carpeta, amplía `placa` a 15 caracteres y agrega `esplacaextranjera`:
 la placa nacional tiene 3 o 4 números y 3 letras, y la extranjera entre 2 y 15 letras o números.
-`003_auditoria_clientes_vehiculos.sql` agrega la bitácora: `usuarioregistro` y `usuarioactualizacion`, con el usuario del token.
-Servicios la agrega con `002_auditoria_catalogo_servicios.sql`, y Mecánicos guarda `usuarioRegistro` y `usuarioActualizacion` en cada documento.
+Las escrituras autenticadas guardan el emisor y el sujeto del JWT (`iss`, `sub`) para
+el registro y la última actualización. La creación queda atribuida a su actor original.
+PostgreSQL agrega las columnas con `004_identidad_auditoria.sql` y MySQL de Servicios
+con `003_identidad_auditoria_servicios.sql`. Son migraciones aditivas y se pueden
+volver a aplicar. MongoDB agrega `actorRegistro` y `actorActualizacion` al escribir
+cada documento. Los documentos antiguos se pueden leer sin esos campos.
+
+`usuarioregistro` y `usuarioactualizacion` conservan los valores históricos. Un username
+histórico por sí solo no identifica inequívocamente un `(iss, sub)`, por lo que se
+muestra como histórico y se conserva sin rellenar el identificador. Al editar uno de
+esos registros, solo el actor de la actualización nueva puede atribuirse al JWT.
 No se elimina un cliente con vehículos. Para eliminarlo, primero se eliminan o reasignan sus vehículos.
 La baja física es explícita y se confirma en Razor; el campo activo permite conservar registros sin borrarlos.
 
-CI/NIT: entre 4 y 20 caracteres alfanuméricos o guiones, iniciando con letra o número.
+El CI/NIT admite de 5 a 13 dígitos y un complemento opcional de CI como `-1A`.
+Clientes recorta los bordes de documento, nombre, celular y correo antes de validar.
+El CI/NIT se compara en mayúsculas y se conservan los espacios internos del nombre.
 La regla de placa acepta de 3 a 5 caracteres alfanuméricos, un guion opcional y de 2 a 4 caracteres finales;
 se guarda en mayúsculas y sin guion para impedir duplicados equivalentes.
 Año entre 1900 y el próximo año; nombre hasta 150 caracteres; marca/modelo hasta 60; color hasta 40.

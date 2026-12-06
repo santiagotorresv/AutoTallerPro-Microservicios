@@ -1,0 +1,57 @@
+@page "{id:guid}"
+@model AutoTallerPro.Frontend.Pages.Ordenes.ProgresoModel
+@{
+    ViewData["Title"] = "Estado de la orden";
+    var estado = Model.Cabecera?.Estado ?? Model.EstadoInicial;
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/ordenes.css" asp-append-version="true" />
+}
+
+<div class="dashboard ordenes-page">
+    <div class="dashboard-header">
+        <div>
+            <p class="ordenes-kicker">GESTIÓN DE ÓRDENES</p>
+            <h1>Estado de la orden</h1>
+            <p>@Model.OrdenId</p>
+        </div>
+        <a asp-page="./Index" class="services-btn services-btn-secondary">Volver a órdenes</a>
+    </div>
+    <section class="recent-orders ordenes-card" aria-label="Seguimiento de la orden">
+        @if (Model.Aviso is { } aviso)
+        {
+            <p class="alert alert-info" role="status">@aviso</p>
+        }
+        @if (estado is { } valor)
+        {
+            var etiqueta = PresentacionOrden.Estado(valor);
+            <p>
+                @(Model.Cabecera is null ? "Estado recibido al enviar la solicitud" : "Estado actual")
+                <span class="ordenes-estado @etiqueta.Clase">@etiqueta.Texto</span>
+            </p>
+            @if (valor is EstadoOrden.Pendiente or EstadoOrden.Compensando or EstadoOrden.Anulando)
+            {
+                <p>La operación sigue en curso. Consulta de nuevo para ver los cambios.</p>
+            }
+        }
+        <div class="ordenes-acciones">
+            <a asp-page="./Progreso" asp-route-id="@Model.OrdenId" asp-route-borradorId="@Model.BorradorId"
+               class="services-btn services-btn-primary">Actualizar estado</a>
+            @if (Model.Cabecera is not null)
+            {
+                <a asp-page="./Index" asp-route-OrdenSeleccionadaId="@Model.OrdenId"
+                   class="services-btn services-btn-secondary">Ver en el listado</a>
+            }
+            @if (Model.Cabecera?.Estado == EstadoOrden.Confirmada)
+            {
+                <a asp-page="./Comprobante" asp-route-id="@Model.OrdenId"
+                   class="services-btn services-btn-secondary">Consultar comprobante</a>
+            }
+            @if (Model.PuedeEditarBorrador)
+            {
+                <a asp-page="./Crear" asp-route-borradorId="@Model.BorradorId"
+                   class="services-btn services-btn-secondary">Volver al borrador</a>
+            }
+        </div>
+    </section>
+</div>

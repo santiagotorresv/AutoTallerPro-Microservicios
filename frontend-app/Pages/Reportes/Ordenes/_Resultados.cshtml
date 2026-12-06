@@ -1,0 +1,63 @@
+@using AutoTallerPro.Frontend.Pages.Ordenes
+@model AutoTallerPro.Frontend.Pages.Reportes.Ordenes.IndexModel
+@if (Model.Error is { } error)
+{
+    <p class="alerta" role="alert">@error</p>
+}
+else if (Model.Filas.Count == 0)
+{
+    <div class="table-responsive"><p class="vacío">No se encontraron órdenes en el período seleccionado.</p></div>
+}
+else
+{
+    <section class="estadisticas" aria-label="Resumen de la consulta">
+        <div class="estadistica">
+            <span class="etiqueta">Órdenes encontradas</span>
+            <strong class="valor">@Model.Filas.Count</strong>
+        </div>
+    </section>
+    <div class="table-responsive" tabindex="0" role="region" aria-label="Resultados de órdenes">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Orden (ID)</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Cliente (ID)</th>
+                    <th scope="col">Vehículo (ID)</th>
+                    <th scope="col">Servicios y categorías</th>
+                    <th scope="col" class="text-end">Total</th>
+                    <th scope="col">Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var fila in Model.Filas)
+                {
+                    var estado = PresentacionOrden.Estado(fila.Estado);
+                    <tr>
+                        <td class="reporte-identificador">@fila.OrdenId</td>
+                        <td><time datetime="@fila.Fecha.ToString("O")">@PresentacionOrden.FechaBolivia(fila.Fecha).ToString("dd/MM/yyyy")</time></td>
+                        <td class="reporte-identificador">@fila.ClienteId</td>
+                        <td class="reporte-identificador">@fila.VehiculoId</td>
+                        <td>
+                            @if (fila.Servicios is { Count: > 0 })
+                            {
+                                <ul class="reporte-servicios">
+                                    @foreach (var servicio in fila.Servicios)
+                                    {
+                                        <li>@servicio.Nombre <span class="text-muted">(@servicio.Categoria)</span></li>
+                                    }
+                                </ul>
+                            }
+                            else
+                            {
+                                <span>Sin servicios informados</span>
+                            }
+                        </td>
+                        <td class="text-end reporte-importe">@PresentacionOrden.Importe(fila.Total)</td>
+                        <td><span class="ordenes-estado @estado.Clase">@estado.Texto</span></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

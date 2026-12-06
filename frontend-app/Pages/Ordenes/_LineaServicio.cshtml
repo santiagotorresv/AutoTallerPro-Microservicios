@@ -1,0 +1,21 @@
+@model AutoTallerPro.Frontend.Pages.Ordenes.LineaServicioMostrada
+@using System.Globalization
+@{ var id = Model.Id == Guid.Empty ? "" : Model.Id.ToString("D"); }
+
+<article class="ordenes-servicio-seleccionado" data-servicio-seleccionado data-servicio-id="@id"
+         data-costo="@(Model.PrecioUnitario?.ToString(CultureInfo.InvariantCulture) ?? "")">
+    <input type="hidden" name="Formulario.Lineas.Index" value="@id" data-linea-indice />
+    <input type="hidden" name="Formulario.Lineas[@id].ServicioId" value="@id" data-linea-servicio />
+    <label class="ordenes-cantidad-servicio">
+        Cantidad
+        <input type="number" name="Formulario.Lineas[@id].Cantidad" value="@Model.Cantidad"
+               min="1" max="@int.MaxValue" step="1" required data-cantidad-servicio aria-label="Cantidad de @Model.Nombre" />
+    </label>
+    <div>
+        <strong data-servicio-nombre>@Model.Nombre</strong>
+        <span data-servicio-categoria>@Model.Categoria</span>
+        <span data-servicio-precio>@(Model.PrecioUnitario is { } precio ? $"Precio unitario: Bs. {precio.ToString("N2", CrearModel.Cultura)}" : "Precio sin confirmar")</span>
+        <strong class="ordenes-servicio-subtotal" data-servicio-subtotal>@(Model.Importe is { } importe ? $"Subtotal: Bs. {importe.ToString("N2", CrearModel.Cultura)}" : "Subtotal sin confirmar")</strong>
+    </div>
+    <button type="button" class="services-btn services-btn-secondary" data-quitar-servicio aria-label="Quitar @Model.Nombre">Quitar</button>
+</article>
