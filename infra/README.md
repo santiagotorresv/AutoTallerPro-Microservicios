@@ -77,6 +77,19 @@ los [actores históricos](../docs/grupo-1/bases-de-datos.md#p1--postgresql).
 | `ms-servicios` | `ms-servicios:8080` | `http://127.0.0.1:5102` | `GET /salud` |
 | `ms-mecanicos` | `ms-mecanicos:8080` | `http://127.0.0.1:5103` | `GET /salud` |
 | `ms-usuarios` | `ms-usuarios:8080` | `http://127.0.0.1:5104` | `GET /salud` |
+| `ms-reportes` (overlay P4) | `ms-reportes:8080` | `http://127.0.0.1:5106` | `GET /salud` |
+
+Reportes se levanta con el overlay `docker-compose.reportes.yml` para no
+modificar el Compose compartido:
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.reportes.yml up -d --wait ms-reportes
+```
+
+El overlay agrega `mysql-reportes` en `127.0.0.1:3309` y publica
+`/api/reportes/*` por Gateway. El esquema se instala aparte con
+`infra/mysql/reportes/001_reportes.sql`; consulta la
+[guía de Reportes](../docs/primera-instancia/p4/README.md).
 
 Cada Dockerfile publica su proyecto y las bibliotecas que referencia con el
 SDK .NET 10. La imagen final contiene la publicación y el runtime ASP.NET Core
