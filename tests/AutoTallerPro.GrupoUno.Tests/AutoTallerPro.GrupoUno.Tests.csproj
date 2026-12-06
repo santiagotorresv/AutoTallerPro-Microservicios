@@ -17,6 +17,8 @@
   <ItemGroup>
     <ProjectReference Include="../../integraciones/consultas-ordenes/AutoTallerPro.ConsultasOrdenes.Application/AutoTallerPro.ConsultasOrdenes.Application.csproj" />
     <ProjectReference Include="../../integraciones/consultas-ordenes/AutoTallerPro.ConsultasOrdenes.Infrastructure/AutoTallerPro.ConsultasOrdenes.Infrastructure.csproj" />
+    <ProjectReference Include="../../integraciones/anulacion-ordenes/AutoTallerPro.AnulacionOrdenes.Application/AutoTallerPro.AnulacionOrdenes.Application.csproj" />
+    <ProjectReference Include="../../integraciones/anulacion-ordenes/AutoTallerPro.AnulacionOrdenes.Infrastructure/AutoTallerPro.AnulacionOrdenes.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="../../microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Reservas/Propuesta/*.sql" Link="SqlPropuesta/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
