@@ -24,7 +24,7 @@ public sealed class ReservasPersistenciaTests : IAsyncLifetime
             throw new InvalidOperationException("Solo se permiten bases temporales test_p2_sagas_ en loopback.");
         foreach (var nombre in new[] { "001_catalogo_servicios.sql", "002_auditoria_catalogo_servicios.sql", "003_identidad_auditoria_servicios.sql" })
             await AplicarEsquema(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Sql", nombre)));
-        await AplicarEsquema(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "SqlPropuesta", "001_reservas_servicios.sql")));
+        await AplicarEsquema(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Sql", "004_reservas_servicios.sql")));
     }
     public Task DisposeAsync() => Task.CompletedTask;
 

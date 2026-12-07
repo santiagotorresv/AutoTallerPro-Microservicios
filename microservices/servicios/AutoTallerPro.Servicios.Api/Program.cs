@@ -1,9 +1,11 @@
 using MySqlConnector;
 using AutoTallerPro.Servicios.Api.Adaptadores;
+using AutoTallerPro.Servicios.Api.Mensajeria;
 using AutoTallerPro.Servicios.Api.Seguridad;
 using AutoTallerPro.Servicios.Application.CasosDeUso;
 using AutoTallerPro.Servicios.Application.Puertos;
 using AutoTallerPro.Servicios.Infrastructure.Persistencia;
+using AutoTallerPro.Servicios.Infrastructure.Reservas;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AgregarSeguridad();
@@ -20,6 +22,16 @@ builder.Services.AddScoped<ICategoriaServicioRepositorio, CategoriaServicioRepos
 builder.Services.AddScoped<CategoriaServicioServicio>();
 builder.Services.AddScoped<IServicioRepositorio, ServicioRepositorio>();
 builder.Services.AddScoped<ServicioServicio>();
+// Participante de la saga (P2): reserva y liberación de cupos por RabbitMQ.
+builder.Services.AddScoped<IReservasServicios, ReservasServiciosMySql>();
+builder.Services.AddScoped<IOutboxReservas, OutboxReservasMySql>();
+builder.Services.AddScoped<ReservaServiciosServicio>();
+builder.Services.AddScoped<DespachadorOutboxReservas>();
+builder.Services.Configure<OpcionesMensajeria>(builder.Configuration.GetSection("Mensajeria"));
+builder.Services.AddSingleton<RabbitMqPublicadorResultadoReserva>();
+builder.Services.AddSingleton<IPublicadorResultadoReserva>(sp => sp.GetRequiredService<RabbitMqPublicadorResultadoReserva>());
+builder.Services.AddHostedService<RabbitMqConsumidorReservas>();
+builder.Services.AddHostedService<DespachadorOutboxReservasHosted>();
 var app = builder.Build();
 app.UseExceptionHandler();
 app.UseAuthentication();
