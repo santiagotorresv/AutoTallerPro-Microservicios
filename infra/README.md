@@ -72,23 +72,25 @@ los [actores históricos](../docs/grupo-1/bases-de-datos.md#p1--postgresql).
 | Servicio | DNS dentro de Docker | Desde Windows | Comprobación |
 | --- | --- | --- | --- |
 | `frontend` | `frontend:8080` | `http://127.0.0.1:5105` | `GET /` |
-| `gateway` | `gateway:8080` | `http://127.0.0.1:5100` | Cuatro rutas de salud por YARP |
+| `gateway` | `gateway:8080` | `http://127.0.0.1:5100` | Rutas de salud por YARP |
 | `ms-clientes` | `ms-clientes:8080` | `http://127.0.0.1:5101` | `GET /salud` |
 | `ms-servicios` | `ms-servicios:8080` | `http://127.0.0.1:5102` | `GET /salud` |
 | `ms-mecanicos` | `ms-mecanicos:8080` | `http://127.0.0.1:5103` | `GET /salud` |
 | `ms-usuarios` | `ms-usuarios:8080` | `http://127.0.0.1:5104` | `GET /salud` |
-| `ms-reportes` (overlay P4) | `ms-reportes:8080` | `http://127.0.0.1:5106` | `GET /salud` |
+| `ms-reportes` | `ms-reportes:8080` | `http://127.0.0.1:5106` | `GET /salud` |
+| `ms-ordenes` | `ms-ordenes:8080` | `http://127.0.0.1:5107` | `GET /salud` |
 
-Reportes se levanta con el overlay `docker-compose.reportes.yml` para no
-modificar el Compose compartido:
+Reportes (P4) y Órdenes (P6) forman parte del Compose principal, con
+`mysql-reportes` en `127.0.0.1:3309` y `postgres-ordenes` en
+`127.0.0.1:5434`. La saga usa `rabbitmq` (AMQP en `127.0.0.1:5672` y consola
+en `http://127.0.0.1:15672`) con el exchange topic `saga.autotaller`. Las
+credenciales son `RABBITMQ_USER` y `RABBITMQ_PASSWORD` de `.env`.
 
-```powershell
-docker compose -f docker-compose.yml -f docker-compose.reportes.yml up -d --wait ms-reportes
-```
-
-El overlay agrega `mysql-reportes` en `127.0.0.1:3309` y publica
-`/api/reportes/*` por Gateway. El esquema se instala aparte con
-`infra/mysql/reportes/001_reportes.sql`; consulta la
+`node infra/levantar-entorno.cjs` aplica también los esquemas de Órdenes,
+Reportes, reservas de Servicios (`004_reservas_servicios.sql`) y asignaciones
+de Mecánicos (`002_asignaciones_mecanico.js`), y siembra 10 cupos por servicio
+sin reiniciar el saldo disponible. Consulta la
+[guía de P6](../docs/primera-instancia/p6/README.md) y la
 [guía de Reportes](../docs/primera-instancia/p4/README.md).
 
 Cada Dockerfile publica su proyecto y las bibliotecas que referencia con el

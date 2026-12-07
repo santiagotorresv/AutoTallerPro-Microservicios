@@ -38,10 +38,20 @@ const esquemas = [
     { modulo: 'Servicios', servicio: 'mysql-servicios', cliente: clienteMysql,
         archivos: ['microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Esquema/001_catalogo_servicios.sql',
             'microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Esquema/002_auditoria_catalogo_servicios.sql',
-            'microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Esquema/003_identidad_auditoria_servicios.sql'] },
+            'microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Esquema/003_identidad_auditoria_servicios.sql',
+            'microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Esquema/004_reservas_servicios.sql'] },
     { modulo: 'Mecánicos', servicio: 'mongo-mecanicos', cliente: clienteMongo,
-        archivos: ['microservices/mecanicos/AutoTallerPro.Mecanicos.Infrastructure/Esquema/001_mecanicos.js'] }
+        archivos: ['microservices/mecanicos/AutoTallerPro.Mecanicos.Infrastructure/Esquema/001_mecanicos.js',
+            'microservices/mecanicos/AutoTallerPro.Mecanicos.Infrastructure/Esquema/002_asignaciones_mecanico.js'] },
+    { modulo: 'Órdenes', servicio: 'postgres-ordenes', cliente: clientePostgres,
+        archivos: ['microservices/ordenes/AutoTallerPro.Ordenes.Infrastructure/Esquema/001_ordenes.sql'] },
+    { modulo: 'Reportes', servicio: 'mysql-reportes', cliente: clienteMysql,
+        archivos: ['infra/mysql/reportes/001_reportes.sql'] }
 ];
+
+// Cupos de la saga: 10 por servicio. INSERT IGNORE no toca los saldos ya existentes.
+const capacidadInicial = 'INSERT IGNORE INTO capacidad_servicio (servicio_id, capacidad, disponible) '
+    + 'SELECT id, 10, 10 FROM servicios;';
 
 const datosDemo = [
     { modulo: 'Clientes/Vehículos', servicio: 'postgres-clientes', cliente: clientePostgres, archivo: 'infra/demo/clientes_vehiculos.sql' },
@@ -248,6 +258,8 @@ async function principal() {
     paso('5/7 Estructura de las bases' + (opciones.demo ? ' y datos de ejemplo' : ' (sin datos)'));
     aplicarEsquemas();
     if (opciones.demo) aplicarDatosDemo();
+    enContenedor('mysql-servicios', clienteMysql, { entrada: capacidadInicial, capturar: true });
+    console.log('Servicios: capacidad inicial de 10 cupos para los servicios sin cupo configurado.');
 
     paso('6/7 Aplicaciones con los secretos actualizados');
     compose(['up', '-d', '--wait', '--wait-timeout', '300']);
@@ -269,6 +281,9 @@ async function principal() {
     console.log('  MySQL Usuarios: puerto ' + (env.MYSQL_USUARIOS_PORT || 3308) + ', base ' + env.MYSQL_USUARIOS_DB);
     console.log('  MongoDB Mecánicos: puerto ' + (env.MONGO_MECANICOS_PORT || 27018) + ', base ' + env.MONGO_MECANICOS_DB
         + ' (authSource ' + env.MONGO_MECANICOS_DB + ')');
+    console.log('  PostgreSQL Órdenes: puerto ' + (env.POSTGRES_ORDENES_PORT || 5434) + ', base ' + env.POSTGRES_ORDENES_DB);
+    console.log('  MySQL Reportes: puerto ' + (env.MYSQL_REPORTES_PORT || 3309) + ', base ' + env.MYSQL_REPORTES_DB);
+    console.log('  Consola de RabbitMQ: http://127.0.0.1:' + (env.RABBITMQ_WEB_PORT || 15672) + ' (RABBITMQ_USER de .env)');
     console.log('Para detenerlo sin perder datos: docker compose stop');
 }
 

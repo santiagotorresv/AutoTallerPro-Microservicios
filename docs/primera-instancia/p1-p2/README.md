@@ -44,7 +44,7 @@ Las bibliotecas `integraciones/consultas-ordenes/*` evitan escribir en un micros
 
 `ReservaServiciosServicio` valida solicitudes y llama al puerto `IReservasServicios`. `ReservasServiciosMySql` ejecuta una transacción local `ReadCommitted` con bloqueo de la identidad de reserva y de las filas de catálogo/capacidad. Comprueba todos los servicios antes de consumir el primer cupo.
 
-El motor funciona con la capacidad que haya configurado el propietario del módulo; no conoce turnos ni calcula una política comercial. La propuesta SQL se encuentra en `Infrastructure/Reservas/Propuesta/`, fuera de `Esquema/` y del arranque automático. No se aplicó a bases locales existentes, Atlas ni Neon.
+El motor funciona con la capacidad que haya configurado el propietario del módulo; no conoce turnos ni calcula una política comercial. El esquema está en `Infrastructure/Esquema/004_reservas_servicios.sql` (integrado por P6). `infra/levantar-entorno.cjs` lo aplica y siembra 10 cupos por servicio sin reiniciar el saldo disponible.
 
 ### Persistencia propuesta
 

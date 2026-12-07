@@ -152,7 +152,7 @@ La tabla siguiente se genera a partir del código final de esta entrega.
 | Commit, Inbox y Outbox | [ReservasServiciosMySql.cs](../../../microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Reservas/ReservasServiciosMySql.cs#L95) | 95 |
 | Publicación pendiente | [DespachadorOutboxReservas.cs](../../../microservices/servicios/AutoTallerPro.Servicios.Application/CasosDeUso/DespachadorOutboxReservas.cs#L7) | 7 |
 | Result | [Resultado.cs](../../../microservices/servicios/AutoTallerPro.Servicios.Domain/Resultados/Resultado.cs#L5) | 5 |
-| Esquema propuesto | [001_reservas_servicios.sql](../../../microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Reservas/Propuesta/001_reservas_servicios.sql#L3) | 3 |
+| Esquema de reservas | [004_reservas_servicios.sql](../../../microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Esquema/004_reservas_servicios.sql#L3) | 3 |
 | Concurrencia real | [ReservasPersistenciaTests.cs](../../../tests/AutoTallerPro.GrupoUno.Tests/ReservasPersistenciaTests.cs#L64) | 64 |
 | Rollback real | [ReservasPersistenciaTests.cs](../../../tests/AutoTallerPro.GrupoUno.Tests/ReservasPersistenciaTests.cs#L115) | 115 |
 | Arquitectura | [ArquitecturaPrimeraInstanciaTests.cs](../../../tests/AutoTallerPro.GrupoUno.Tests/ArquitecturaPrimeraInstanciaTests.cs#L10) | 10 |

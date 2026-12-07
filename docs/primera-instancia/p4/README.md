@@ -148,10 +148,10 @@ El esquema está en
 La instalación del esquema es explícita y separada del arranque de la API.
 
 ```powershell
-docker compose -f docker-compose.yml -f docker-compose.reportes.yml up -d --wait mysql-reportes
+docker compose up -d --wait mysql-reportes
 $clienteReportes = 'MYSQL_PWD="$MYSQL_PASSWORD" exec mysql --protocol=TCP --host=127.0.0.1 --user="$MYSQL_USER" --database="$MYSQL_DATABASE"'
 Get-Content -Raw infra/mysql/reportes/001_reportes.sql |
-    docker compose -f docker-compose.yml -f docker-compose.reportes.yml exec -T mysql-reportes sh -ec $clienteReportes
+    docker compose exec -T mysql-reportes sh -ec $clienteReportes
 ```
 
 Evidencia de bitácora sin endpoint público:
@@ -170,23 +170,18 @@ LIMIT 20;
 | `Database__Host`, `Database__Port`, `Database__Name`, `Database__User`, `Database__Password` | Conexión MySQL de Reportes. |
 | `Integraciones__Gateway` | Base de los clientes HTTP de Órdenes y Servicios. |
 | `Authentication__Authority`, `Authentication__MetadataAddress`, `Authentication__Audience` | JWT de Keycloak. |
-| `RabbitMq__Habilitado` | Activa el consumidor. Por defecto `false` hasta que P6 publique la topología. |
+| `RabbitMq__Habilitado` | Activa el consumidor. Por defecto `false`; Compose lo activa. |
 | `RabbitMq__Host`, `RabbitMq__Port`, `RabbitMq__User`, `RabbitMq__Password` | Conexión al broker. |
 | `RabbitMq__Exchange`, `RabbitMq__ColaConfirmacion`, `RabbitMq__RoutingConfirmacion` | Exchange, cola y routing key del evento. |
 
 El puerto local de la API es `5106`. El `5105` pertenece al Frontend y no debe
 reutilizarse.
 
-Overlay propio para no modificar `docker-compose.yml`:
+Desde P6, `mysql-reportes` y `ms-reportes` están en `docker-compose.yml` (el overlay se retiró). El consumidor queda habilitado en Compose con `RabbitMq__Exchange=saga.autotaller`, el exchange único de la saga, y las credenciales `RABBITMQ_USER`/`RABBITMQ_PASSWORD`. `node infra/levantar-entorno.cjs` aplica `infra/mysql/reportes/001_reportes.sql`:
 
 ```powershell
-docker compose -f docker-compose.yml -f docker-compose.reportes.yml up -d --wait ms-reportes
+docker compose up -d --wait ms-reportes
 ```
-
-El overlay agrega `mysql-reportes`, `ms-reportes`, el volumen
-`mysql-reportes-data` y el destino `ms-reportes` del Gateway. Las variables
-`MYSQL_REPORTES_*`, `REPORTES_API_PORT` y `REPORTES_RABBITMQ_*` están en
-`.env.example`.
 
 ## Gateway
 
