@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Npgsql" Version="10.0.3" />
+    <PackageReference Include="RabbitMQ.Client" Version="7.3.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AutoTallerPro.Ordenes.Application/AutoTallerPro.Ordenes.Application.csproj" />
+    <ProjectReference Include="../../../integraciones/consultas-ordenes/AutoTallerPro.ConsultasOrdenes.Application/AutoTallerPro.ConsultasOrdenes.Application.csproj" />
+    <ProjectReference Include="../../../integraciones/anulacion-ordenes/AutoTallerPro.AnulacionOrdenes.Application/AutoTallerPro.AnulacionOrdenes.Application.csproj" />
+  </ItemGroup>
+</Project>
