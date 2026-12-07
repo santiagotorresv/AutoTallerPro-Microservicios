@@ -12,7 +12,8 @@ public sealed class ArquitecturaPrimeraInstanciaTests
         var ensamblados = new[] { typeof(ValidacionReferenciaServicio).Assembly,
             typeof(AutoTallerPro.ClientesVehiculos.Domain.Cliente).Assembly,
             typeof(ReservaServiciosServicio).Assembly, typeof(AutoTallerPro.Servicios.Domain.Servicio).Assembly,
-            typeof(ConsultaOrdenes).Assembly };
+            typeof(ConsultaOrdenes).Assembly, typeof(AutoTallerPro.Reportes.Application.CasosDeUso.GenerarComprobanteServicio).Assembly,
+            typeof(AutoTallerPro.Reportes.Domain.ComprobanteOrden).Assembly };
         foreach (var ensamblado in ensamblados)
         foreach (var referencia in ensamblado.GetReferencedAssemblies())
             Assert.DoesNotContain(new[] { "MySql", "Npgsql", "MongoDB", "RabbitMQ", "Microsoft.AspNetCore", "Yarp", "Infrastructure" },

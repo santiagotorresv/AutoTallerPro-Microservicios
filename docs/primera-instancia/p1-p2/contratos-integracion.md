@@ -173,3 +173,12 @@ Una liberación anticipada sobre una identidad aún no reservada responde `Liber
 4. Configurar capacidades explícitas conservando el consumo existente; no reinicializar `disponible` en cada arranque.
 5. Registrar puertos y casos de uso en el host de Servicios y arrancar consumidores/despachador en coordinación con P6.
 6. Probar creación/anulación reales y obtención de R2/R3 desde dos APIs reales, con la UI P5.
+
+## P4: montaje de Reportes
+
+P4 monta `MapearReportesP1P2` sobre las fuentes definitivas y expone
+`/api/reportes/ordenes` y `/api/reportes/resumen-servicios`, con alias `/r2` y
+`/r3`. El contrato provisional de `evt.ot.confirmada` v1, la persistencia MySQL
+del comprobante y la bitácora están en la
+[guía de Reportes](../p4/README.md). P6 debe validar la envolvente, publicar el
+evento después del commit y proporcionar la API de Órdenes por Gateway.
