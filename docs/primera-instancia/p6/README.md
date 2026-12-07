@@ -280,8 +280,11 @@ Consola de RabbitMQ: `http://127.0.0.1:15672`, con las credenciales de `.env`.
 ## Pruebas ejecutadas
 
 - `dotnet build AutoTallerPro.sln`: 0 errores, 0 advertencias.
-- `AutoTallerPro.GrupoUno.Tests`: 201 aprobadas, 14 omitidas (requieren bases
-  reales). Incluye `OrdenesSagaTests`: camino feliz con R1, rechazo de
+- `AutoTallerPro.GrupoUno.Tests`: 201 aprobadas y 14 omitidas con el entorno
+  Docker levantado. Con bases temporales: 204 aprobadas con
+  `scripts/grupo-1/verificar_persistencia.py` y 212 con
+  `scripts/primera-instancia/verificar_reservas.py`; las omitidas de cada una
+  son las que cubre la otra. Incluye `OrdenesSagaTests`: camino feliz con R1, rechazo de
   Servicios, compensación por mecánico ocupado, duplicados y respuestas viejas,
   anulación con las dos liberaciones, validación e idempotencia del alta,
   reconciliador y API + Gateway con políticas.
@@ -308,23 +311,16 @@ Verificación de punta a punta con `node infra/levantar-entorno.cjs --datos-demo
   `Liberada`.
 - Estas tres órdenes se crearon con `CrearOrdenServicio` y `OrdenesPostgres`
   reales desde una consola local, porque el realm no permite obtener tokens sin
-  navegador. La prueba por la UI (alta, listado, anulación, R1, R2 y R3 con
-  token real) queda para la demo.
+  navegador.
 
 Durante esta verificación se corrigió un fallo de P3: el outbox de Mecánicos
 no podía serializar `arrendamiento` (`Guid?` sin representación en el driver
 Mongo 3.x) y nunca publicaba el resultado de la asignación. Ahora se guarda
 como texto.
 
-## Pendientes y límites
+## Límites de diseño
 
 - Un mecánico solo puede tener una orden activa (regla de P3) hasta que esa orden
   se anule. En la demo conviene usar mecánicos distintos.
-- Cuatro pruebas de frontend de `GatewayRazorTests` (P5) necesitan libre el
-  puerto `5100`. `Program.cs` del frontend lee `GrupoUno:GatewayUrl` antes del
-  `Build`, así que sus clientes de Órdenes y Reportes usan `127.0.0.1:5100`. Con
-  el Gateway de Docker levantado, esas pruebas llegan a los servicios reales y
-  fallan. Ejecuta `dotnet test` con `docker compose stop gateway` (201
-  aprobadas) o corrige la lectura en P5.
 - La anulación de una orden `Pendiente` no está permitida (P3 solo anula
   `Confirmada`). Un alta en curso se resuelve sola o por timeout.
