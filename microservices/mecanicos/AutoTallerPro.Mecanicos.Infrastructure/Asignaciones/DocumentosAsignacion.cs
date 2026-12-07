@@ -1,3 +1,4 @@
+using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
 using AutoTallerPro.Mecanicos.Domain;
 using AutoTallerPro.Mecanicos.Domain.Asignaciones;
@@ -54,7 +55,7 @@ internal sealed class OutboxAsignacionDocumento
     [BsonElement("creadoUtc")] public DateTime CreadoUtc { get; set; }
     [BsonElement("disponibleUtc")] public DateTime DisponibleUtc { get; set; }
     [BsonElement("intentos")] public int Intentos { get; set; }
-    [BsonElement("arrendamiento")] public Guid? Arrendamiento { get; set; }
+    [BsonElement("arrendamiento"), BsonRepresentation(BsonType.String)] public Guid? Arrendamiento { get; set; }
     [BsonElement("publicadoUtc")] public DateTime? PublicadoUtc { get; set; }
 }
 
