@@ -14,7 +14,7 @@ public sealed class VehiculoServicio(IVehiculoRepositorio repositorio, IClienteR
             "fecha" => x => x.FechaRegistro,
             "marca" => x => x.Marca,
             "modelo" => x => x.Modelo,
-            "anio" => x => x.Anio,
+            "anio" => x => x.Anio ?? 0,
             "placa" => x => x.Placa,
             _ => x => x.Placa
         };
@@ -39,7 +39,8 @@ public sealed class VehiculoServicio(IVehiculoRepositorio repositorio, IClienteR
         }
         var resultado = Vehiculo.Crear(id ?? Guid.NewGuid(), datos.ClienteId, datos.Placa, datos.Marca, datos.Modelo, datos.Anio, datos.Color, datos.Activo, anterior?.FechaRegistro, esPlacaExtranjera: datos.EsPlacaExtranjera,
             usuarioRegistro: anterior?.UsuarioRegistro, usuarioActualizacion: anterior?.UsuarioActualizacion,
-            actorRegistro: anterior is null ? actor : anterior.ActorRegistro, actorActualizacion: actor ?? anterior?.ActorActualizacion);
+            actorRegistro: anterior is null ? actor : anterior.ActorRegistro, actorActualizacion: actor ?? anterior?.ActorActualizacion,
+            kilometraje: datos.Kilometraje ?? anterior?.Kilometraje, observaciones: datos.Observaciones ?? anterior?.Observaciones);
         if (!resultado.EsExitoso) return resultado;
         var relacionado = await relacionados.ObtenerAsync(datos.ClienteId, ct);
         if (relacionado is null) return Resultado<Vehiculo>.Fallo("vehiculo.relacion", "No se encontró el registro relacionado.", TipoError.NoEncontrado);

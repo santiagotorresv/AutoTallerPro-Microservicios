@@ -42,7 +42,7 @@ if (!db.getCollectionNames().includes('outbox_mecanicos')) {
       properties: {
         _id: { bsonType: 'string' }, ordenId: { bsonType: 'string' }, operacion: { bsonType: 'string' },
         evento: { bsonType: 'string' }, creadoUtc: { bsonType: 'date' }, disponibleUtc: { bsonType: 'date' },
-        intentos: { bsonType: 'int' }, arrendamiento: { bsonType: ['binData', 'null'] }, publicadoUtc: { bsonType: ['date', 'null'] }
+        intentos: { bsonType: 'int' }, arrendamiento: { bsonType: ['string', 'null'] }, publicadoUtc: { bsonType: ['date', 'null'] }
       }
     } }, validationAction: 'error'
   });

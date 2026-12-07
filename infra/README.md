@@ -1,6 +1,6 @@
 # Infraestructura Docker · Etapas 3A y 3B
 
-El proyecto Compose `autotaller-ec3` reúne seis aplicaciones .NET 10 y siete
+El proyecto Compose `autotaller-ec3` reúne ocho aplicaciones .NET 10 y ocho
 servicios de infraestructura para desarrollo local. Todos se resuelven por
 nombre de servicio en la red `autotaller-ec3_default`.
 
@@ -12,6 +12,15 @@ guía, la de [Keycloak](keycloak/usuarios-admin.md) y la de
 Clientes/Vehículos, Servicios y Mecánicos. Consulta el
 [README principal](../README.md#en-un-solo-paso). Los pasos manuales siguen
 siendo válidos.
+
+Para el entorno con Clientes/Vehículos en Neon y Mecánicos en Atlas, usa
+`node infra/levantar-entorno.cjs --nube`. Deben existir ambas conexiones en
+`.env` y estar preparados previamente los esquemas remotos (Clientes/Vehículos
+001 a 005 y Mecánicos). Este modo usa `docker-compose.nube.yml`, conserva
+las bases locales y omite ejecutar los esquemas remotos en contenedores locales.
+Los esquemas de Usuarios, Servicios, Órdenes y Reportes se aplican normalmente.
+Incluye el archivo opcional `tmp/docker-local/compose.local.yml` cuando existe.
+Consulta la [puesta en marcha de estas interfaces](../docs/grupo-1/interfaz-clientes-vehiculos.md).
 
 Con Docker Desktop en modo de contenedores Linux, ejecuta estos comandos desde
 la raíz del repositorio.
@@ -83,8 +92,12 @@ los [actores históricos](../docs/grupo-1/bases-de-datos.md#p1--postgresql).
 Reportes (P4) y Órdenes (P6) forman parte del Compose principal, con
 `mysql-reportes` en `127.0.0.1:3309` y `postgres-ordenes` en
 `127.0.0.1:5434`. La saga usa `rabbitmq` (AMQP en `127.0.0.1:5672` y consola
-en `http://127.0.0.1:15672`) con el exchange topic `saga.autotaller`. Las
+en `http://localhost:15672`) con el exchange topic `saga.autotaller`. Las
 credenciales son `RABBITMQ_USER` y `RABBITMQ_PASSWORD` de `.env`.
+
+Abre esta consola con `localhost` y AutoTaller con `127.0.0.1`: así el navegador
+mantiene separadas sus cookies. Si se usa `127.0.0.1` en ambos, las cookies
+grandes de sesión de AutoTaller pueden provocar HTTP 431 en RabbitMQ.
 
 `node infra/levantar-entorno.cjs` aplica también los esquemas de Órdenes,
 Reportes, reservas de Servicios (`004_reservas_servicios.sql`) y asignaciones

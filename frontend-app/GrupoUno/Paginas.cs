@@ -11,9 +11,18 @@ public abstract class ListaModel<T>(IConfiguration configuracion, string ruta) :
     [BindProperty(SupportsGet = true)] public bool Descendente { get; set; }
     public string? Error { get; private set; }
     protected virtual Task CargarRelacionesAsync() => Task.CompletedTask;
+    protected virtual string RutaConsulta => ruta + "?buscar=" + Uri.EscapeDataString(Buscar ?? "") + "&ordenar=" + Uri.EscapeDataString(Ordenar ?? "") + "&descendente=" + Descendente.ToString().ToLowerInvariant();
+    protected virtual bool ConsultaIndividual => false;
     public async Task OnGetAsync()
     {
-        var url = ruta + "?buscar=" + Uri.EscapeDataString(Buscar ?? "") + "&ordenar=" + Uri.EscapeDataString(Ordenar ?? "") + "&descendente=" + Descendente.ToString().ToLowerInvariant();
+        if (ConsultaIndividual)
+        {
+            var unico = await new ClienteGateway(configuracion, HttpContext).EnviarAsync<T>(HttpMethod.Get, RutaConsulta);
+            if (unico.Exito && unico.Valor is not null) Registros = [unico.Valor];
+            else Error = unico.Error;
+            return;
+        }
+        var url = RutaConsulta;
         var resultado = await new ClienteGateway(configuracion, HttpContext).EnviarAsync<List<T>>(HttpMethod.Get, url);
         if (resultado.Exito)
         {
@@ -29,7 +38,7 @@ public abstract class FormularioModel<T>(IConfiguration configuracion, string ru
     [BindProperty] public T Input { get; set; } = new();
     public string? Error { get; private set; }
     protected virtual Task CargarOpcionesAsync() => Task.CompletedTask;
-    public async Task<IActionResult> OnGetAsync(string? id)
+    public virtual async Task<IActionResult> OnGetAsync(string? id)
     {
         if (id is not null)
         {
@@ -40,13 +49,16 @@ public abstract class FormularioModel<T>(IConfiguration configuracion, string ru
         await CargarOpcionesAsync();
         return Page();
     }
+    protected virtual Task AntesDeGuardarAsync() => Task.CompletedTask;
+    protected virtual IActionResult Guardado(T registro) => RedirectToPage("./Index");
     public async Task<IActionResult> OnPostAsync(string? id)
     {
+        await AntesDeGuardarAsync();
         if (ModelState.IsValid)
         {
             var resultado = await new ClienteGateway(configuracion, HttpContext).EnviarAsync<T>(id is null ? HttpMethod.Post : HttpMethod.Put,
                 ruta + (id is null ? "" : "/" + Uri.EscapeDataString(id)), Input);
-            if (resultado.Exito) { TempData["GrupoUnoMensaje"] = "Los datos se guardaron correctamente."; return RedirectToPage("./Index"); }
+            if (resultado.Exito) { TempData["GrupoUnoMensaje"] = "Los datos se guardaron correctamente."; return Guardado(resultado.Valor!); }
             Error = resultado.Error;
         }
         await CargarOpcionesAsync(); return Page();

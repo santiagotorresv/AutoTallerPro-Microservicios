@@ -30,6 +30,7 @@ builder.Services.AddRazorPages(opciones =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<BorradoresOrden>();
+builder.Services.AddSingleton<AutoTallerPro.Frontend.GrupoUno.BorradoresVehiculo>();
 builder.Services.AddScoped<ReintentosUsuarios>();
 // La URL se lee al crear cada cliente, con la configuración final del host (incluida la de pruebas).
 void ConfigurarGateway(IServiceProvider servicios, HttpClient cliente)

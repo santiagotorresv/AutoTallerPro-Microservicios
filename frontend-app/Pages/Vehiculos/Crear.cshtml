@@ -4,6 +4,7 @@
     ViewData["Title"] = "Nuevo vehículo";
     ViewData["EsEdicion"] = false;
     ViewData["Opciones"] = Model.Opciones;
+    ViewData["PermitirRegistrarCliente"] = true;
 }
 @section Styles {
     <link rel="stylesheet" href="~/css/vehiculos.css" asp-append-version="true" />
@@ -14,4 +15,4 @@
     <div class="dashboard-header"><div><h1>@ViewData["Title"]</h1><p>Administra y registra los vehículos del taller.</p></div><a asp-page="./Index" class="services-btn services-btn-secondary">Volver</a></div>
     <partial name="_Formulario" model="Model" />
 </div>
-@section Scripts { <partial name="_ScriptsGrupoUno" /> }
+@section Scripts { <partial name="_ScriptsGrupoUno" /><script src="~/js/vehiculos-formulario.js" asp-append-version="true"></script> }

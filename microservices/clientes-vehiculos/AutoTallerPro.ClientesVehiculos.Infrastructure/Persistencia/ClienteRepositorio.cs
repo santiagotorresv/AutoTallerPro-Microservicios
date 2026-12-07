@@ -5,8 +5,8 @@ using AutoTallerPro.ClientesVehiculos.Application.Puertos;
 namespace AutoTallerPro.ClientesVehiculos.Infrastructure.Persistencia;
 public sealed class ClienteRepositorio(Conexion conexiones) : IClienteRepositorio
 {
-    private const string Columnas = "id, documento, nombre, telefono, correo, activo, fecharegistro, fechaactualizacion, usuarioregistro, usuarioactualizacion, emisorregistro, sujetoregistro, emisoractualizacion, sujetoactualizacion";
-    private static Cliente Leer(System.Data.Common.DbDataReader lector) => Cliente.Restaurar((Guid)lector["id"], (string)lector["documento"], (string)lector["nombre"], Sql.Texto(lector, "telefono"), Sql.Texto(lector, "correo"), Convert.ToBoolean(lector["activo"]), Sql.Fecha(lector, "fecharegistro"), Sql.Fecha(lector, "fechaactualizacion"), Sql.Texto(lector, "usuarioregistro"), Sql.Texto(lector, "usuarioactualizacion"), Sql.Actor(lector, "registro"), Sql.Actor(lector, "actualizacion"));
+    private const string Columnas = "id, documento, nombre, telefono, correo, activo, fecharegistro, fechaactualizacion, usuarioregistro, usuarioactualizacion, emisorregistro, sujetoregistro, emisoractualizacion, sujetoactualizacion, nombres, primerapellido, segundoapellido";
+    private static Cliente Leer(System.Data.Common.DbDataReader lector) => Cliente.Restaurar((Guid)lector["id"], (string)lector["documento"], (string)lector["nombre"], Sql.Texto(lector, "telefono"), Sql.Texto(lector, "correo"), Convert.ToBoolean(lector["activo"]), Sql.Fecha(lector, "fecharegistro"), Sql.Fecha(lector, "fechaactualizacion"), Sql.Texto(lector, "usuarioregistro"), Sql.Texto(lector, "usuarioactualizacion"), Sql.Actor(lector, "registro"), Sql.Actor(lector, "actualizacion"), Sql.Texto(lector, "nombres"), Sql.Texto(lector, "primerapellido"), Sql.Texto(lector, "segundoapellido"));
     public async Task<IReadOnlyList<Cliente>> ListarAsync(CancellationToken ct)
     {
         await using var conexion = conexiones.Crear(); await conexion.OpenAsync(ct);
@@ -31,10 +31,10 @@ public sealed class ClienteRepositorio(Conexion conexiones) : IClienteRepositori
     public async Task<Resultado<Cliente>> GuardarAsync(Cliente entidad, bool nuevo, CancellationToken ct)
     {
         await using var conexion = conexiones.Crear(); await conexion.OpenAsync(ct);
-        var sql = nuevo ? "INSERT INTO clientes (" + Columnas + ") VALUES (@id, @documento, @nombre, @telefono, @correo, @activo, @fecharegistro, @fechaactualizacion, @usuarioregistro, @usuarioactualizacion, @emisorregistro, @sujetoregistro, @emisoractualizacion, @sujetoactualizacion)" : "UPDATE clientes SET documento=@documento, nombre=@nombre, telefono=@telefono, correo=@correo, activo=@activo, fechaactualizacion=@fechaactualizacion, emisoractualizacion=@emisoractualizacion, sujetoactualizacion=@sujetoactualizacion WHERE id=@id";
+        var sql = nuevo ? "INSERT INTO clientes (" + Columnas + ") VALUES (@id, @documento, @nombre, @telefono, @correo, @activo, @fecharegistro, @fechaactualizacion, @usuarioregistro, @usuarioactualizacion, @emisorregistro, @sujetoregistro, @emisoractualizacion, @sujetoactualizacion, @nombres, @primerapellido, @segundoapellido)" : "UPDATE clientes SET documento=@documento, nombre=@nombre, telefono=@telefono, correo=@correo, activo=@activo, fechaactualizacion=@fechaactualizacion, emisoractualizacion=@emisoractualizacion, sujetoactualizacion=@sujetoactualizacion, nombres=@nombres, primerapellido=@primerapellido, segundoapellido=@segundoapellido WHERE id=@id";
         await using var comando = Sql.Comando(conexion, sql, ("id", entidad.Id), ("documento", entidad.Documento), ("nombre", entidad.Nombre), ("telefono", entidad.Telefono), ("correo", entidad.Correo), ("activo", entidad.Activo), ("fecharegistro", entidad.FechaRegistro.UtcDateTime), ("fechaactualizacion", entidad.FechaActualizacion.UtcDateTime), ("usuarioregistro", entidad.UsuarioRegistro), ("usuarioactualizacion", entidad.UsuarioActualizacion),
             ("emisorregistro", entidad.ActorRegistro?.Emisor), ("sujetoregistro", entidad.ActorRegistro?.Sujeto),
-            ("emisoractualizacion", entidad.ActorActualizacion?.Emisor), ("sujetoactualizacion", entidad.ActorActualizacion?.Sujeto));
+            ("emisoractualizacion", entidad.ActorActualizacion?.Emisor), ("sujetoactualizacion", entidad.ActorActualizacion?.Sujeto), ("nombres", entidad.Nombres), ("primerapellido", entidad.PrimerApellido), ("segundoapellido", entidad.SegundoApellido));
         try
         {
             var filas = await comando.ExecuteNonQueryAsync(ct);

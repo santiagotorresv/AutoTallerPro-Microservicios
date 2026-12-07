@@ -119,7 +119,7 @@ public sealed partial class GatewayRazorTests
         var inicio = await navegador.GetStringAsync("/");
         foreach (var ruta in new[] { "/Clientes", "/Vehiculos", "/Servicios", "/Mecanicos", "/Administracion/Usuarios", "/Ordenes", "/Reportes" })
             Assert.Matches($"href=\"{ruta}(?:/Index)?\"", inicio);
-        await Formulario(navegador, proxy, "Clientes", "api/clientes-vehiculos/clientes", new() { ["Documento"] = " 7000002 ", ["Nombre"] = " Cliente  Razor ", ["Telefono"] = " 72222222 ", ["Correo"] = " cliente@example.test ", ["Activo"] = "true" }, "Nombre", " Cliente  actualizado ");
+        await Formulario(navegador, proxy, "Clientes", "api/clientes-vehiculos/clientes", new() { ["Documento"] = "7000002", ["Ci"] = "7000002", ["Nombres"] = "Cliente", ["PrimerApellido"] = "Razor", ["SegundoApellido"] = "Prueba", ["Telefono"] = " 72222222 ", ["Correo"] = " cliente@example.test ", ["Activo"] = "true" }, "Nombres", "Actualizado");
         await Formulario(navegador, proxy, "Vehiculos", "api/clientes-vehiculos/vehiculos", new() { ["ClienteId"] = propietario.GetProperty("id").GetString()!, ["Placa"] = "5678XYZ", ["Marca"] = "Toyota", ["Modelo"] = "Corolla", ["Anio"] = "2020", ["Activo"] = "true" }, "Modelo", "Yaris");
         await Formulario(navegador, proxy, "Categorias", "api/servicios/categorias", new() { ["Nombre"] = "Categoría Razor", ["Activo"] = "true" }, "Nombre", "Categoría actualizada");
         await Formulario(navegador, proxy, "Servicios", "api/servicios/servicios", new() { ["CategoriaServicioId"] = categoria.GetProperty("id").GetString()!, ["Nombre"] = "Servicio Razor", ["PrecioBase"] = "123.45", ["DuracionEstimada"] = "30", ["Activo"] = "true" }, "PrecioBase", "222.25");

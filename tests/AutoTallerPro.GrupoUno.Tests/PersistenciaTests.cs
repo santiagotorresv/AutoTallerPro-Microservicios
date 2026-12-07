@@ -25,7 +25,7 @@ public sealed class PersistenciaTests
         await using (var conexion = new NpgsqlConnection(cadena))
         {
             await conexion.OpenAsync();
-            foreach (var archivo in new[] { "001_clientes_vehiculos.sql", "002_placa_extranjera.sql", "003_auditoria_clientes_vehiculos.sql", "004_identidad_auditoria.sql" })
+            foreach (var archivo in new[] { "001_clientes_vehiculos.sql", "002_placa_extranjera.sql", "003_auditoria_clientes_vehiculos.sql", "004_identidad_auditoria.sql", "005_interfaz_clientes_vehiculos.sql" })
             {
                 var sql = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Sql", archivo));
                 for (var i = 0; i < 2; i++) { await using var cmd = new NpgsqlCommand(sql, conexion); await cmd.ExecuteNonQueryAsync(); }

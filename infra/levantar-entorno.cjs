@@ -3,13 +3,19 @@
 // Crea la estructura de cada base y, si no existe, el primer administrador de
 // Usuarios por invitación. Con --datos-demo agrega los datos de ejemplo de infra/demo.
 const { existsSync, readFileSync, writeFileSync } = require('node:fs');
-const { join } = require('node:path');
+const { join, delimiter } = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { randomBytes, randomUUID } = require('node:crypto');
 const { parseEnv } = require('node:util');
 
 const raiz = join(__dirname, '..');
 process.chdir(raiz);
+const modoNube = process.argv.includes('--nube');
+if (modoNube && !process.env.COMPOSE_FILE) {
+    const archivos = ['docker-compose.yml', 'docker-compose.nube.yml'];
+    if (existsSync('tmp/docker-local/compose.local.yml')) archivos.push('tmp/docker-local/compose.local.yml');
+    process.env.COMPOSE_FILE = archivos.join(delimiter);
+}
 
 const proyecto = process.env.COMPOSE_PROJECT_NAME || 'autotaller-ec3';
 const realm = JSON.parse(readFileSync(join(__dirname, 'keycloak', 'autotaller-realm.json'), 'utf8'));
@@ -34,7 +40,8 @@ const esquemas = [
         archivos: ['microservices/clientes-vehiculos/AutoTallerPro.ClientesVehiculos.Infrastructure/Esquema/001_clientes_vehiculos.sql',
             'microservices/clientes-vehiculos/AutoTallerPro.ClientesVehiculos.Infrastructure/Esquema/002_placa_extranjera.sql',
             'microservices/clientes-vehiculos/AutoTallerPro.ClientesVehiculos.Infrastructure/Esquema/003_auditoria_clientes_vehiculos.sql',
-            'microservices/clientes-vehiculos/AutoTallerPro.ClientesVehiculos.Infrastructure/Esquema/004_identidad_auditoria.sql'] },
+            'microservices/clientes-vehiculos/AutoTallerPro.ClientesVehiculos.Infrastructure/Esquema/004_identidad_auditoria.sql',
+            'microservices/clientes-vehiculos/AutoTallerPro.ClientesVehiculos.Infrastructure/Esquema/005_interfaz_clientes_vehiculos.sql'] },
     { modulo: 'Servicios', servicio: 'mysql-servicios', cliente: clienteMysql,
         archivos: ['microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Esquema/001_catalogo_servicios.sql',
             'microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Esquema/002_auditoria_catalogo_servicios.sql',
@@ -91,12 +98,13 @@ function leerArgumentos() {
     const nombres = { '--admin': 'admin', '--nombre': 'nombre', '--apellido': 'apellido', '--clave': 'clave' };
     const argumentos = process.argv.slice(2);
     for (let i = 0; i < argumentos.length; i++) {
+        if (argumentos[i] === '--nube') continue;
         if (argumentos[i] === '--datos-demo') {
             opciones.demo = true;
             continue;
         }
         const campo = nombres[argumentos[i]];
-        exigir(campo && argumentos[i + 1], 'Uso: node infra/levantar-entorno.cjs [--datos-demo] [--admin correo] '
+        exigir(campo && argumentos[i + 1], 'Uso: node infra/levantar-entorno.cjs [--nube] [--datos-demo] [--admin correo] '
             + '[--nombre N] [--apellido A] [--clave uuid]');
         opciones[campo] = argumentos[++i];
     }
@@ -197,6 +205,10 @@ async function guardarSecretos() {
 
 function aplicarEsquemas() {
     for (const { modulo, servicio, cliente, archivos } of esquemas) {
+        if (modoNube && ['postgres-clientes', 'mongo-mecanicos'].includes(servicio)) {
+            console.log(modulo + ': base en la nube; se conserva el esquema preparado previamente.');
+            continue;
+        }
         for (const archivo of archivos) {
             enContenedor(servicio, cliente, { entrada: readFileSync(archivo), capturar: true });
         }
@@ -206,6 +218,7 @@ function aplicarEsquemas() {
 
 function aplicarDatosDemo() {
     for (const { modulo, servicio, cliente, archivo } of datosDemo) {
+        if (modoNube && ['postgres-clientes', 'mongo-mecanicos'].includes(servicio)) continue;
         enContenedor(servicio, cliente, { entrada: readFileSync(archivo), capturar: true });
         console.log(modulo + ': datos de ejemplo listos (' + archivo + ').');
     }
@@ -243,6 +256,11 @@ async function principal() {
 
     paso('1/7 Archivo .env');
     prepararEnv();
+    if (modoNube) {
+        const env = leerEnv();
+        exigir(env.POSTGRES_CLIENTES_CONNECTION_STRING && env.MONGO_MECANICOS_CONNECTION_STRING,
+            'El modo nube requiere las conexiones de Neon y Atlas en .env. Aplica antes los esquemas de Clientes/Vehículos 001–005 y de Mecánicos.');
+    }
 
     paso('2/7 Contenedores (compila y arranca; la primera vez tarda varios minutos)');
     compose(['up', '-d', '--build', '--wait', '--wait-timeout', '300']);
@@ -276,14 +294,14 @@ async function principal() {
     console.log('  Correo de prueba (Mailpit): http://127.0.0.1:' + (env.MAILPIT_WEB_PORT || 8025));
     console.log('  Consola de Keycloak: http://127.0.0.1:' + (env.KEYCLOAK_PORT || 8180) + '/admin/');
     console.log('Bases para DBeaver o Compass (host 127.0.0.1; usuario y contraseña en .env):');
-    console.log('  PostgreSQL Clientes/Vehículos: puerto ' + (env.POSTGRES_CLIENTES_PORT || 5433) + ', base ' + env.POSTGRES_CLIENTES_DB);
+    console.log(modoNube ? '  Clientes/Vehículos: Neon (conexión de .env)' : '  PostgreSQL Clientes/Vehículos: puerto ' + (env.POSTGRES_CLIENTES_PORT || 5433) + ', base ' + env.POSTGRES_CLIENTES_DB);
     console.log('  MySQL Servicios: puerto ' + (env.MYSQL_SERVICIOS_PORT || 3307) + ', base ' + env.MYSQL_SERVICIOS_DB);
     console.log('  MySQL Usuarios: puerto ' + (env.MYSQL_USUARIOS_PORT || 3308) + ', base ' + env.MYSQL_USUARIOS_DB);
-    console.log('  MongoDB Mecánicos: puerto ' + (env.MONGO_MECANICOS_PORT || 27018) + ', base ' + env.MONGO_MECANICOS_DB
+    console.log(modoNube ? '  Mecánicos: MongoDB Atlas (conexión de .env)' : '  MongoDB Mecánicos: puerto ' + (env.MONGO_MECANICOS_PORT || 27018) + ', base ' + env.MONGO_MECANICOS_DB
         + ' (authSource ' + env.MONGO_MECANICOS_DB + ')');
     console.log('  PostgreSQL Órdenes: puerto ' + (env.POSTGRES_ORDENES_PORT || 5434) + ', base ' + env.POSTGRES_ORDENES_DB);
     console.log('  MySQL Reportes: puerto ' + (env.MYSQL_REPORTES_PORT || 3309) + ', base ' + env.MYSQL_REPORTES_DB);
-    console.log('  Consola de RabbitMQ: http://127.0.0.1:' + (env.RABBITMQ_WEB_PORT || 15672) + ' (RABBITMQ_USER de .env)');
+    console.log('  Consola de RabbitMQ: http://localhost:' + (env.RABBITMQ_WEB_PORT || 15672) + ' (RABBITMQ_USER de .env)');
     console.log('Para detenerlo sin perder datos: docker compose stop');
 }
 

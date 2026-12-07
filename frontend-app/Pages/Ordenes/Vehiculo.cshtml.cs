@@ -8,7 +8,7 @@ namespace AutoTallerPro.Frontend.Pages.Ordenes;
 
 [Authorize(Roles = SesionKeycloak.Administrador + "," + SesionKeycloak.Recepcionista)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class VehiculoModel(IConfiguration configuracion, BorradoresOrden borradores) : PageModel
+public sealed class VehiculoModel(IConfiguration configuracion, BorradoresOrden borradores, BorradoresVehiculo borradoresVehiculo) : PageModel
 {
     [BindProperty(SupportsGet = true)]
     public Guid BorradorId { get; set; }
@@ -28,6 +28,25 @@ public sealed class VehiculoModel(IConfiguration configuracion, BorradoresOrden 
         if (borrador.VehiculoId is { } vehiculoId && (await Catalogos.VehiculoAsync(vehiculoId)).Valor is { } vehiculo)
             Input.ClienteId = vehiculo.ClienteId.ToString("D");
 
+        await CargarClientesAsync();
+        return Page();
+    }
+
+    public IActionResult OnPostRegistrarCliente()
+    {
+        if (borradores.Obtener(User, BorradorId) is not { } orden) return NotFound();
+        if (orden.EnvioBloqueado) return StatusCode(StatusCodes.Status409Conflict);
+        if (borradoresVehiculo.Guardar(User, Input, BorradorId) is not { } id) return Forbid();
+        return RedirectToPage("/Clientes/Crear", new { borradorVehiculoId = id });
+    }
+    public async Task<IActionResult> OnGetRetomarAsync(Guid borradorId)
+    {
+        if (borradoresVehiculo.Obtener(User, borradorId) is not { OrdenId: not null } vehiculo) return NotFound();
+        if (borradores.Obtener(User, vehiculo.OrdenId.Value) is not { } orden) return NotFound();
+        if (orden.EnvioBloqueado) return StatusCode(StatusCodes.Status409Conflict);
+        BorradorId = vehiculo.OrdenId.Value;
+        Input = vehiculo.Datos;
+        ModelState.Clear();
         await CargarClientesAsync();
         return Page();
     }

@@ -1,42 +1,60 @@
 @model AutoTallerPro.Frontend.GrupoUno.VehiculoInput
 @using AutoTallerPro.Frontend.GrupoUno
 @{ var opciones = ViewData["Opciones"] as IReadOnlyList<ClienteInput> ?? []; }
-<div class="grupo-campos">
+<div class="grupo-campos vehiculo-campos">
     <div class="service-form-group">
-        <label asp-for="ClienteId">Propietario <span class="campo-obligatorio" aria-hidden="true">*</span></label>
+        <label asp-for="ClienteId">Cliente <span class="campo-obligatorio" aria-hidden="true">*</span></label>
         <select asp-for="ClienteId" class="service-input">
-            <option value="">Selecciona un propietario</option>
+            <option value="">Selecciona un cliente</option>
             @foreach (var opcion in opciones.Where(x => x.Activo || x.Id == Model.ClienteId))
-            { <option value="@opcion.Id">@opcion.Nombre</option> }
+            { <option value="@opcion.Id">@opcion.Nombre — CI: @opcion.Documento</option> }
         </select>
         <span asp-validation-for="ClienteId" class="service-validation"></span>
+        @if (!opciones.Any(x => x.Activo)) { <small>No hay clientes registrados. Registra uno para poder guardar el vehículo.</small> }
+        @if (ViewData["PermitirRegistrarCliente"] is true)
+        {
+            <button type="submit" asp-page-handler="RegistrarCliente" class="services-btn services-btn-secondary" formnovalidate data-registrar-cliente>Registrar cliente</button>
+        }
     </div>
     <div class="service-form-group">
         <label asp-for="Placa">Placa <span class="campo-obligatorio" aria-hidden="true">*</span></label>
         <label class="grupo-checkbox vehicle-plate-toggle"><input asp-for="EsPlacaExtranjera" role="switch" data-placa-extranjera /> Placa extranjera</label>
-        <input asp-for="Placa" type="text" class="service-input placa-input" maxlength="8" placeholder="Ej. 1234ABC" data-placa-input />
+        <input asp-for="Placa" type="text" class="service-input placa-input" maxlength="@(Model.EsPlacaExtranjera ? 15 : 7)" placeholder="Ej. 123ABC o 1234ABC" data-placa-input />
         <small class="ayuda-campo" data-placa-ayuda>3 o 4 números y 3 letras.</small>
         <span asp-validation-for="Placa" class="service-validation"></span>
     </div>
     <div class="service-form-group">
         <label asp-for="Marca">Marca <span class="campo-obligatorio" aria-hidden="true">*</span></label>
-        <input asp-for="Marca" type="text" class="service-input" />
+        <select asp-for="Marca" class="service-input" data-marca-input>
+            <option value="">Selecciona una marca</option>
+            @foreach (var marca in CatalogoVehiculos.MarcasOrdenadas) { <option value="@marca">@marca</option> }
+        </select>
         <span asp-validation-for="Marca" class="service-validation"></span>
     </div>
     <div class="service-form-group">
         <label asp-for="Modelo">Modelo <span class="campo-obligatorio" aria-hidden="true">*</span></label>
-        <input asp-for="Modelo" type="text" class="service-input" />
+        <select asp-for="Modelo" class="service-input" data-modelo-input>
+            <option value="">Selecciona un modelo</option>
+            @foreach (var modelo in CatalogoVehiculos.ObtenerModelosOrdenados(Model.Marca ?? "")) { <option value="@modelo">@modelo</option> }
+        </select>
         <span asp-validation-for="Modelo" class="service-validation"></span>
     </div>
     <div class="service-form-group">
-        <label asp-for="Anio">Año <span class="campo-obligatorio" aria-hidden="true">*</span></label>
-        <input asp-for="Anio" type="number" class="service-input" min="1900" max="@(DateTime.UtcNow.Year + 1)" />
-        <span asp-validation-for="Anio" class="service-validation"></span>
+        <label asp-for="Kilometraje">Kilometraje</label>
+        <input asp-for="Kilometraje" type="number" min="0" class="service-input" placeholder="Ej. 45000" />
+        <span asp-validation-for="Kilometraje" class="service-validation"></span>
     </div>
     <div class="service-form-group">
-        <label asp-for="Color">Color</label>
-        <input asp-for="Color" type="text" class="service-input" />
-        <span asp-validation-for="Color" class="service-validation"></span>
+        <label asp-for="Observaciones">Observaciones</label>
+        <textarea asp-for="Observaciones" class="service-input service-textarea" rows="3" maxlength="250" placeholder="Detalles adicionales del estado del vehículo..."></textarea>
+        <span asp-validation-for="Observaciones" class="service-validation"></span>
     </div>
-    <div class="service-form-group grupo-campo-amplio"><label class="grupo-checkbox"><input asp-for="Activo" /> Registro activo</label><span asp-validation-for="Activo" class="service-validation"></span></div>
+    @if (ViewData["EsEdicion"] is true)
+    {
+        <div class="service-form-group"><label asp-for="Anio">Año</label><input asp-for="Anio" class="service-input" min="1900" max="@(DateTime.UtcNow.Year + 1)" /><span asp-validation-for="Anio" class="service-validation"></span></div>
+        <div class="service-form-group"><label asp-for="Color">Color</label><input asp-for="Color" class="service-input" /><span asp-validation-for="Color" class="service-validation"></span></div>
+    }
+    else { <input asp-for="Anio" type="hidden" /><input asp-for="Color" type="hidden" /> }
+    <input asp-for="Activo" type="hidden" />
 </div>
+<script type="application/json" data-catalogo-vehiculos>@Html.Raw(System.Text.Json.JsonSerializer.Serialize(CatalogoVehiculos.CatalogoOrdenado))</script>

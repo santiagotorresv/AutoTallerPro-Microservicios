@@ -37,7 +37,7 @@ internal sealed class CatalogosOrden(ClienteGateway gateway)
     public Task<RespuestaApi<VehiculoCatalogo>> CrearVehiculoAsync(VehiculoInput input) =>
         gateway.EnviarAsync<VehiculoCatalogo>(HttpMethod.Post, VehiculosRuta, new
         {
-            input.ClienteId, input.Placa, input.EsPlacaExtranjera, input.Marca, input.Modelo, input.Anio, input.Color, input.Activo
+            input.ClienteId, input.Placa, input.EsPlacaExtranjera, input.Marca, input.Modelo, input.Anio, input.Color, input.Activo, input.Kilometraje, input.Observaciones
         });
 
     private Task<RespuestaApi<List<T>>> ListaAsync<T>(string ruta, string? buscar) =>

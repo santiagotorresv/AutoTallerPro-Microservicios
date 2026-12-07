@@ -6,3 +6,10 @@
     flex: 1;
     min-width: 0;
 }
+
+.grupo-campos.vehiculo-campos { grid-template-columns: 1fr; }
+.vehiculo-campos [data-registrar-cliente] { margin-top: 10px; }
+.vehiculo-campos .service-textarea { resize: vertical; min-height: 90px; }
+.vehiculo-campos .vehicle-plate-toggle { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; cursor: pointer; }
+.vehiculo-campos .placa-input { text-transform: uppercase; }
+.vehiculo-campos .ayuda-campo { display: block; margin-top: 6px; color: var(--text-muted); font-size: .85rem; }

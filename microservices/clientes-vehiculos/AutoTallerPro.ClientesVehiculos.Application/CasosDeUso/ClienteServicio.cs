@@ -8,7 +8,7 @@ public sealed class ClienteServicio(IClienteRepositorio repositorio)
     {
         var registros = await repositorio.ListarAsync(ct);
         var filtrados = registros.Where(x => string.IsNullOrWhiteSpace(buscar) ||
-            x.Documento.Contains(buscar.Trim(), StringComparison.OrdinalIgnoreCase) || x.Nombre.Contains(buscar!.Trim(), StringComparison.OrdinalIgnoreCase));
+            x.Documento.Contains(buscar.Trim(), StringComparison.OrdinalIgnoreCase) || x.Nombre.Contains(buscar!.Trim(), StringComparison.OrdinalIgnoreCase) || (x.Telefono?.Contains(buscar!.Trim(), StringComparison.OrdinalIgnoreCase) ?? false));
         Func<Cliente, IComparable> clave = ordenar?.ToLowerInvariant() switch
         {
             "fecha" => x => x.FechaRegistro,
@@ -39,7 +39,10 @@ public sealed class ClienteServicio(IClienteRepositorio repositorio)
         }
         var resultado = Cliente.Crear(id ?? Guid.NewGuid(), datos.Documento, datos.Nombre, datos.Telefono, datos.Correo, datos.Activo, anterior?.FechaRegistro,
             usuarioRegistro: anterior?.UsuarioRegistro, usuarioActualizacion: anterior?.UsuarioActualizacion,
-            actorRegistro: anterior is null ? actor : anterior.ActorRegistro, actorActualizacion: actor ?? anterior?.ActorActualizacion);
+            actorRegistro: anterior is null ? actor : anterior.ActorRegistro, actorActualizacion: actor ?? anterior?.ActorActualizacion,
+            nombres: datos.Nombres ?? (datos.Nombre == anterior?.Nombre ? anterior.Nombres : null),
+            primerApellido: datos.PrimerApellido ?? (datos.Nombre == anterior?.Nombre ? anterior.PrimerApellido : null),
+            segundoApellido: datos.SegundoApellido ?? (datos.Nombre == anterior?.Nombre ? anterior.SegundoApellido : null));
         if (!resultado.EsExitoso) return resultado;
         if (await repositorio.ExisteIdentificadorAsync(resultado.Valor.Documento, resultado.Valor.Id, ct))
             return Resultado<Cliente>.Fallo("cliente.duplicado", "Ya existe un registro con ese identificador de negocio.", TipoError.Conflicto);

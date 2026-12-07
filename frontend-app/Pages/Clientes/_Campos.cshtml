@@ -1,25 +1,46 @@
 @model AutoTallerPro.Frontend.GrupoUno.ClienteInput
-@using AutoTallerPro.Frontend.GrupoUno
-<div class="grupo-campos">
-    <div class="service-form-group">
-        <label asp-for="Documento">CI/NIT <span class="campo-obligatorio" aria-hidden="true">*</span></label>
-        <input asp-for="Documento" data-recortar type="text" placeholder="Ej. 1234567 o 1234567-1A" class="service-input" />
-        <span asp-validation-for="Documento" class="service-validation"></span>
+@if (!string.IsNullOrEmpty(Model.Id) && Model.Nombres is null)
+{
+    <p class="grupo-alert grupo-alert-warning">Nombre guardado anteriormente: <strong>@Model.Nombre</strong>. Completa los nombres y apellidos en sus campos para actualizarlo.</p>
+}
+<div class="clientes-campos">
+    <div class="clientes-ci">
+        <div class="service-form-group">
+            <label asp-for="Ci">Número de CI <span class="campo-obligatorio">*</span></label>
+            <input asp-for="Ci" class="service-input" maxlength="8" inputmode="numeric" autocomplete="off" placeholder="Ej. 1234567" data-recortar />
+            <span asp-validation-for="Ci" class="service-validation"></span>
+        </div>
+        <span class="clientes-ci-guion" aria-hidden="true">-</span>
+        <div class="service-form-group">
+            <label asp-for="ComplementoCi">Complemento <small>Opcional</small></label>
+            <input asp-for="ComplementoCi" class="service-input" maxlength="2" autocomplete="off" placeholder="Ej. 1A" data-cliente-complemento />
+            <span asp-validation-for="ComplementoCi" class="service-validation"></span>
+        </div>
     </div>
-    <div class="service-form-group">
-        <label asp-for="Nombre">Nombre o razón social <span class="campo-obligatorio" aria-hidden="true">*</span></label>
-        <input asp-for="Nombre" data-recortar type="text" class="service-input" />
-        <span asp-validation-for="Nombre" class="service-validation"></span>
+    <div class="clientes-fila">
+        <div class="service-form-group">
+            <label asp-for="Telefono">Celular <span class="campo-obligatorio">*</span></label>
+            <input asp-for="Telefono" class="service-input" type="tel" maxlength="8" inputmode="numeric" autocomplete="tel" placeholder="Ej. 70712345" data-recortar />
+            <span asp-validation-for="Telefono" class="service-validation"></span>
+        </div>
+        <div class="service-form-group">
+            <label asp-for="Nombres">Nombres <span class="campo-obligatorio">*</span></label>
+            <input asp-for="Nombres" class="service-input" maxlength="100" data-nombre-persona autocomplete="given-name" placeholder="Ej. Juan Carlos" data-recortar />
+            <span asp-validation-for="Nombres" class="service-validation"></span>
+        </div>
     </div>
-    <div class="service-form-group">
-        <label asp-for="Telefono">Celular <span class="campo-obligatorio" aria-hidden="true">*</span></label>
-        <input asp-for="Telefono" data-recortar type="tel" inputmode="numeric" placeholder="Ej. 71234567" class="service-input" />
-        <span asp-validation-for="Telefono" class="service-validation"></span>
+    <div class="clientes-fila">
+        <div class="service-form-group">
+            <label asp-for="PrimerApellido">Primer Apellido <span class="campo-obligatorio">*</span></label>
+            <input asp-for="PrimerApellido" class="service-input" maxlength="100" data-nombre-persona autocomplete="family-name" placeholder="Ej. Pérez" data-recortar />
+            <span asp-validation-for="PrimerApellido" class="service-validation"></span>
+        </div>
+        <div class="service-form-group">
+            <label asp-for="SegundoApellido">Segundo Apellido <span class="campo-obligatorio">*</span></label>
+            <input asp-for="SegundoApellido" class="service-input" maxlength="100" data-nombre-persona autocomplete="family-name" placeholder="Ej. Mercado" data-recortar />
+            <span asp-validation-for="SegundoApellido" class="service-validation"></span>
+        </div>
     </div>
-    <div class="service-form-group">
-        <label asp-for="Correo">Correo electrónico</label>
-        <input asp-for="Correo" data-recortar type="email" class="service-input" />
-        <span asp-validation-for="Correo" class="service-validation"></span>
-    </div>
-    <div class="service-form-group grupo-campo-amplio"><label class="grupo-checkbox"><input asp-for="Activo" /> Registro activo</label><span asp-validation-for="Activo" class="service-validation"></span></div>
+    <input type="hidden" asp-for="Correo" />
+    <input type="hidden" asp-for="Activo" />
 </div>

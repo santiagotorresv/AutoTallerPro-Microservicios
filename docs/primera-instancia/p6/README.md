@@ -275,7 +275,9 @@ Levantar todo:
 node infra/levantar-entorno.cjs --datos-demo
 ```
 
-Consola de RabbitMQ: `http://127.0.0.1:15672`, con las credenciales de `.env`.
+Consola de RabbitMQ: `http://localhost:15672`, con las credenciales de `.env`.
+Usar `localhost` separa sus cookies de la sesión de AutoTaller en `127.0.0.1`
+y evita el HTTP 431 por cabeceras de cookies demasiado grandes.
 
 ## Pruebas ejecutadas
 

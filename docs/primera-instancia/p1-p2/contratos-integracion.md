@@ -165,7 +165,9 @@ Una liberación anticipada sobre una identidad aún no reservada responde `Liber
 - Una reentrega con el mismo MessageId conserva su resultado histórico, aunque después se haya liberado la reserva. P6 debe correlacionar OperacionId/ReservaId con el paso y estado actual de la Saga e ignorar respuestas antiguas; nunca reactivar una orden anulada por un evento retrasado.
 - Anulación: enviar los mismos identificadores de reserva y esperar confirmaciones antes de marcar la Orden como Anulada.
 
-## Activación pendiente
+## Lista de activación de la entrega inicial (5 de diciembre)
+
+La aprobación de reservas y de 10 cupos iniciales por servicio fue confirmada por el usuario el 7 de diciembre de 2026 y aplicada al entorno. Esta lista conserva las condiciones de la entrega inicial; el estado actual está en la [guía de puesta en marcha](../../grupo-1/interfaz-clientes-vehiculos.md).
 
 1. Aprobar capacidad/unidad/dimensión de consumo con el equipo.
 2. Revisar DTOs, estados, identidad, transporte y DTO de Órdenes con P4/P6.

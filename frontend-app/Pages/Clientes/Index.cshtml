@@ -4,6 +4,8 @@
 @section Styles {
     <link rel="stylesheet" href="~/css/servicios.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/grupo-uno.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/clientes.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/autocompletado.css" asp-append-version="true" />
 }
 
 <div class="dashboard grupo-uno-page">
@@ -19,7 +21,7 @@
     <div class="services-actions grupo-toolbar">
         <form method="get" class="services-actions grupo-buscador" role="search">
             <label class="visually-hidden" asp-for="Buscar">Buscar clientes</label>
-            <input asp-for="Buscar" class="service-input" type="search" placeholder="Buscar por CI/NIT o nombre…" maxlength="150" />
+            <partial name="_BuscadorAutocompletado" model='new AutoTallerPro.Frontend.Pages.Shared.BuscadorAutocompletadoModel { Id = "clientes-autocompletado", UrlSugerencias = Url.Page("./Index", "Sugerencias")!, Etiqueta = "Buscar clientes", Placeholder = "Buscar por CI, nombres o apellidos", NombreCampoTexto = "Buscar", NombreCampoId = "ClienteSeleccionadoId", Texto = Model.Buscar ?? "", IdSeleccionado = Model.ClienteSeleccionadoId }' />
             <button type="submit" class="services-btn services-btn-secondary">Buscar</button>
             @if (!string.IsNullOrWhiteSpace(Model.Buscar)) { <a asp-page="./Index" class="services-btn services-btn-secondary">Limpiar</a> }
             <input type="hidden" asp-for="Ordenar" />
@@ -40,7 +42,7 @@
     @if (Model.Error is not null) { <div class="grupo-alert grupo-alert-error" role="alert">@Model.Error</div> }
 
     <section class="recent-orders" aria-labelledby="listado-titulo">
-        <div class="section-header"><div><h2 id="listado-titulo">Clientes registrados</h2><p>@Model.Registros.Count registro(s) encontrado(s)</p></div></div>
+        <div class="section-header"><div><h2 id="listado-titulo">Clientes Registrados (@Model.Registros.Count)</h2><p>@Model.Registros.Count registro(s) encontrado(s)</p></div></div>
         @if (Model.Error is not null)
         { <div class="services-empty"><strong>No se pudo cargar el listado</strong><span>Vuelve a intentar con el botón Refrescar.</span></div> }
         else if (Model.Registros.Count == 0)
@@ -52,16 +54,18 @@
             <div class="table-container">
                 <table class="orders-table services-table">
                     <caption class="visually-hidden">Listado de clientes</caption>
-                    <thead><tr><th scope="col">CI/NIT</th><th scope="col">Nombre o razón social</th><th scope="col">Teléfono</th><th scope="col">Correo electrónico</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+                    <thead><tr><th scope="col">CI</th><th scope="col">Nombres</th><th scope="col">Primer Apellido</th><th scope="col">Segundo Apellido</th><th scope="col">Celular</th><th scope="col">Creado por</th><th scope="col">Fecha de creación</th><th scope="col">Acciones</th></tr></thead>
                     <tbody>
                     @foreach (var registro in Model.Registros)
                     {
                         <tr>
                     <td class="service-name">@registro.Documento</td>
-                    <td>@registro.Nombre</td>
+                    <td>@(registro.Nombres ?? registro.Nombre)</td>
+                    <td>@(registro.PrimerApellido ?? "—")</td>
+                    <td>@(registro.SegundoApellido ?? "—")</td>
                     <td>@(string.IsNullOrWhiteSpace(registro.Telefono) ? "—" : registro.Telefono)</td>
-                    <td>@(string.IsNullOrWhiteSpace(registro.Correo) ? "—" : registro.Correo)</td>
-                            <td><span class="grupo-estado @(registro.Activo ? "grupo-estado-activo" : "grupo-estado-inactivo")">@(registro.Activo ? "Activo" : "Inactivo")</span></td>
+                    <td>@(registro.UsuarioRegistro ?? registro.ActorRegistro?.Sujeto ?? "—")</td>
+                    <td>@(registro.FechaRegistro?.ToOffset(TimeSpan.FromHours(-4)).ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
                             <td><div class="services-row-actions">
                                 <a asp-page="./Editar" asp-route-id="@registro.Id" class="service-action service-action-edit" data-crud-modal aria-label="Editar cliente">✎</a>
                                 <a asp-page="./Eliminar" asp-route-id="@registro.Id" class="service-action service-action-delete" data-crud-modal aria-label="Eliminar cliente">🗑</a>
@@ -75,4 +79,4 @@
     </section>
 </div>
 <partial name="_DialogoGrupoUno" />
-@section Scripts { <partial name="_ScriptsGrupoUno" /> }
+@section Scripts { <partial name="_ScriptsGrupoUno" /><script src="~/js/autocompletado.js" asp-append-version="true"></script><script src="~/js/clientes.js" asp-append-version="true"></script> }
