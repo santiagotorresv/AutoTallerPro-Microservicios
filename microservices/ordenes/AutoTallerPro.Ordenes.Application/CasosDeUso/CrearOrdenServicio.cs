@@ -4,7 +4,7 @@ using AutoTallerPro.Ordenes.Domain;
 using AutoTallerPro.Ordenes.Domain.Resultados;
 namespace AutoTallerPro.Ordenes.Application.CasosDeUso;
 
-// Inicio de la saga: valida con los catálogos, captura precios y guarda la orden Pendiente con el comando de reserva.
+// Prevalida catálogos y captura precios; la Saga valida de nuevo la referencia por RabbitMQ antes de reservar.
 public sealed class CrearOrdenServicio(IRepositorioOrdenes ordenes, ICatalogosOrden catalogos, IBitacoraOrdenes bitacora, TimeProvider reloj)
 {
     public async Task<Resultado<RespuestaAltaOrden>> CrearAsync(SolicitudAltaOrden solicitud, IdentidadAuditoria actor, Guid solicitudId, CancellationToken ct)
@@ -28,7 +28,7 @@ public sealed class CrearOrdenServicio(IRepositorioOrdenes ordenes, ICatalogosOr
 
         var orden = resultado.Valor;
         var registro = new RegistroBitacora(actor, "CrearOrden", "OrdenTrabajo", orden.Id, "Pendiente", null, solicitudId.ToString(), reloj.GetUtcNow());
-        if (!await ordenes.CrearAsync(orden, FabricaMensajes.Reservar(orden, solicitudId), registro, ct))
+        if (!await ordenes.CrearAsync(orden, FabricaMensajes.ValidarReferencia(orden, solicitudId), registro, ct))
         {
             existente = await ordenes.ObtenerPorSolicitudAsync(solicitudId, actor, ct);
             return existente is null

@@ -6,6 +6,7 @@ namespace AutoTallerPro.Reportes.Infrastructure.Persistencia;
 public sealed class InboxEventosMySql(Conexion conexiones, TimeProvider reloj) : IInboxEventos
 {
     private static readonly TimeSpan EsperaMaxima = TimeSpan.FromMinutes(5);
+    private readonly string propietario = Guid.NewGuid().ToString();
 
     public async Task<ResultadoInbox> RegistrarAsync(Guid messageId, string huella, Guid ordenId, CancellationToken ct)
     {
@@ -15,8 +16,8 @@ public sealed class InboxEventosMySql(Conexion conexiones, TimeProvider reloj) :
             await using var conexion = conexiones.Crear();
             await conexion.OpenAsync(ct);
             await using var comando = Sql.Comando(conexion,
-                "INSERT INTO inbox_evento (messageid, huella, ordenid, resultado, actualizadoen) VALUES (@id, @huella, @orden, 'Procesando', @ahora)",
-                ("id", messageId.ToString()), ("huella", huella), ("orden", ordenId.ToString()), ("ahora", ahora.UtcDateTime));
+                "INSERT INTO inbox_evento (messageid, huella, ordenid, resultado, actualizadoen, propietario) VALUES (@id, @huella, @orden, 'Procesando', @ahora, @propietario)",
+                ("id", messageId.ToString()), ("huella", huella), ("orden", ordenId.ToString()), ("ahora", ahora.UtcDateTime), ("propietario", propietario));
             await comando.ExecuteNonQueryAsync(ct);
             return ResultadoInbox.Nuevo;
         }
@@ -30,10 +31,10 @@ public sealed class InboxEventosMySql(Conexion conexiones, TimeProvider reloj) :
 
             var reintentar = existente.Value.Resultado == "Fallido"
                 || (existente.Value.Resultado == "Procesando" && existente.Value.Actualizado < ahora.Subtract(EsperaMaxima));
-            if (!reintentar) return ResultadoInbox.Duplicado;
+            if (!reintentar) return ResultadoInbox.Ocupado;
 
             return await ReclamarAsync(messageId, existente.Value.Resultado, existente.Value.Actualizado, ahora, ct)
-                ? ResultadoInbox.Nuevo : ResultadoInbox.Duplicado;
+                ? ResultadoInbox.Nuevo : ResultadoInbox.Ocupado;
         }
     }
 
@@ -43,9 +44,10 @@ public sealed class InboxEventosMySql(Conexion conexiones, TimeProvider reloj) :
         await using var conexion = conexiones.Crear();
         await conexion.OpenAsync(ct);
         await using var comando = Sql.Comando(conexion,
-            "UPDATE inbox_evento SET resultado='Procesado', error=NULL, procesadoen=@ahora, actualizadoen=@ahora WHERE messageid=@id",
-            ("id", messageId.ToString()), ("ahora", ahora.UtcDateTime));
-        await comando.ExecuteNonQueryAsync(ct);
+            "UPDATE inbox_evento SET resultado='Procesado', error=NULL, procesadoen=@ahora, actualizadoen=@ahora WHERE messageid=@id AND propietario=@propietario AND resultado='Procesando'",
+            ("id", messageId.ToString()), ("ahora", ahora.UtcDateTime), ("propietario", propietario));
+        if (await comando.ExecuteNonQueryAsync(ct) != 1)
+            throw new InvalidOperationException("El procesamiento del comprobante pertenece a otro consumidor.");
     }
 
     public async Task MarcarFallidoAsync(Guid messageId, string error, CancellationToken ct)
@@ -54,8 +56,8 @@ public sealed class InboxEventosMySql(Conexion conexiones, TimeProvider reloj) :
         await using var conexion = conexiones.Crear();
         await conexion.OpenAsync(ct);
         await using var comando = Sql.Comando(conexion,
-            "UPDATE inbox_evento SET resultado='Fallido', error=@error, actualizadoen=@ahora WHERE messageid=@id",
-            ("id", messageId.ToString()), ("error", error), ("ahora", ahora.UtcDateTime));
+            "UPDATE inbox_evento SET resultado='Fallido', error=@error, actualizadoen=@ahora WHERE messageid=@id AND propietario=@propietario AND resultado='Procesando'",
+            ("id", messageId.ToString()), ("error", error), ("ahora", ahora.UtcDateTime), ("propietario", propietario));
         await comando.ExecuteNonQueryAsync(ct);
     }
 
@@ -80,11 +82,11 @@ public sealed class InboxEventosMySql(Conexion conexiones, TimeProvider reloj) :
         await using var comando = Sql.Comando(conexion,
             """
             UPDATE inbox_evento
-            SET resultado='Procesando', error=NULL, actualizadoen=@ahora
+            SET resultado='Procesando', error=NULL, actualizadoen=@ahora, propietario=@propietario
             WHERE messageid=@id AND resultado=@resultado AND actualizadoen=@anterior
             """,
             ("id", messageId.ToString()), ("resultado", resultadoAnterior),
-            ("anterior", actualizadoAnterior.UtcDateTime), ("ahora", ahora.UtcDateTime));
+            ("anterior", actualizadoAnterior.UtcDateTime), ("ahora", ahora.UtcDateTime), ("propietario", propietario));
         return await comando.ExecuteNonQueryAsync(ct) == 1;
     }
 }

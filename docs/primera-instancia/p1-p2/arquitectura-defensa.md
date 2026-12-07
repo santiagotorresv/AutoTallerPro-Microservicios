@@ -112,11 +112,11 @@ sequenceDiagram
 - **¿Qué restaura la anulación?** Las cantidades guardadas en `detalle_reserva`, solo si la reserva sigue activa; la evidencia se conserva.
 - **¿Qué pasa si compensar llega primero?** Queda una barrera Liberada sin sumar cupos; una reserva tardía no consume.
 - **¿Qué prueba el Outbox?** Que cambio, Inbox, auditoría y respuesta se confirman juntos. Se inyectó un fallo de escritura y todo retrocedió; el evento conserva su ID al reintentarse.
-- **¿Ya funciona RabbitMQ?** Esta entrega prepara el participante y el puerto de publicación confirmada. El consumidor, el publicador y el orquestador reales son integración P6 pendiente.
-- **¿Cómo trabajan R2/R3 con dos servicios?** Combinan los puertos de Órdenes y catálogo. El catálogo tiene adaptador HTTP probado con su API real en TestServer. El adaptador del microservicio de Órdenes aún debe aportarlo P6/P4.
+- **¿Ya funciona RabbitMQ?** Los consumidores, publicadores y el orquestador están integrados. La validación de Clientes/Vehículos también se ejecuta por RabbitMQ. La entrega actual conserva la evidencia de confirmación y anulación real.
+- **¿Cómo trabajan R2/R3 con dos servicios?** Combinan los puertos de Órdenes y catálogo. El catálogo tiene adaptador HTTP probado con su API real en TestServer. El adaptador HTTP de Órdenes ya está integrado; ambos reportes funcionan a través del Gateway.
 - **¿Se actualizan importes históricos con el catálogo?** Se suman los importes capturados en la orden. El catálogo aporta etiquetas/categorías actuales, no reemplaza precios de la transacción.
 - **¿Dónde está el usuario?** HTTP usa `iss` y `sub` del principal autenticado; mensajería requiere que P6 los derive de una identidad verificada. MySQL guarda emisor, sujeto, correlación, orden y mensaje en la auditoría.
-- **¿Por qué no declaramos toda la rúbrica cumplida?** Los componentes locales no prueban por sí solos la Saga completa, el gráfico, el borrador, la aprobación de cupos ni los reportes desplegados.
+- **¿Por qué no declaramos toda la rúbrica cumplida?** La entrega actual incluye pruebas de Saga, reportes y restauración real; la evaluación final depende también de la documentación, la defensa individual y la presentación. Véase [el cierre de Primera Instancia](../entrega/README.md).
 
 ## Evidencia de SOLID
 

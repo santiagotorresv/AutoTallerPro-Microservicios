@@ -35,25 +35,34 @@ const esquemas = [
     { modulo: 'Usuarios', servicio: 'mysql-usuarios', cliente: clienteMysql,
         archivos: ['infra/mysql/usuarios/001_persistencia_usuarios.sql',
             'infra/mysql/usuarios/002_altas_usuarios.sql',
-            'infra/mysql/usuarios/003_administracion_usuarios.sql'] },
+            'infra/mysql/usuarios/003_administracion_usuarios.sql',
+            'infra/mysql/usuarios/004_auditoria_operaciones.sql'] },
     { modulo: 'Clientes/Vehículos', servicio: 'postgres-clientes', cliente: clientePostgres,
         archivos: ['microservices/clientes-vehiculos/AutoTallerPro.ClientesVehiculos.Infrastructure/Esquema/001_clientes_vehiculos.sql',
             'microservices/clientes-vehiculos/AutoTallerPro.ClientesVehiculos.Infrastructure/Esquema/002_placa_extranjera.sql',
             'microservices/clientes-vehiculos/AutoTallerPro.ClientesVehiculos.Infrastructure/Esquema/003_auditoria_clientes_vehiculos.sql',
             'microservices/clientes-vehiculos/AutoTallerPro.ClientesVehiculos.Infrastructure/Esquema/004_identidad_auditoria.sql',
-            'microservices/clientes-vehiculos/AutoTallerPro.ClientesVehiculos.Infrastructure/Esquema/005_interfaz_clientes_vehiculos.sql'] },
+            'microservices/clientes-vehiculos/AutoTallerPro.ClientesVehiculos.Infrastructure/Esquema/005_interfaz_clientes_vehiculos.sql',
+            'microservices/clientes-vehiculos/AutoTallerPro.ClientesVehiculos.Infrastructure/Esquema/006_validaciones_saga.sql',
+            'microservices/clientes-vehiculos/AutoTallerPro.ClientesVehiculos.Infrastructure/Esquema/007_auditoria_operaciones.sql'] },
     { modulo: 'Servicios', servicio: 'mysql-servicios', cliente: clienteMysql,
         archivos: ['microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Esquema/001_catalogo_servicios.sql',
             'microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Esquema/002_auditoria_catalogo_servicios.sql',
             'microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Esquema/003_identidad_auditoria_servicios.sql',
-            'microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Esquema/004_reservas_servicios.sql'] },
+            'microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Esquema/004_reservas_servicios.sql',
+            'microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Esquema/005_auditoria_operaciones.sql'] },
     { modulo: 'Mecánicos', servicio: 'mongo-mecanicos', cliente: clienteMongo,
         archivos: ['microservices/mecanicos/AutoTallerPro.Mecanicos.Infrastructure/Esquema/001_mecanicos.js',
-            'microservices/mecanicos/AutoTallerPro.Mecanicos.Infrastructure/Esquema/002_asignaciones_mecanico.js'] },
+            'microservices/mecanicos/AutoTallerPro.Mecanicos.Infrastructure/Esquema/002_asignaciones_mecanico.js',
+            'microservices/mecanicos/AutoTallerPro.Mecanicos.Infrastructure/Esquema/003_auditoria_operaciones.js'] },
     { modulo: 'Órdenes', servicio: 'postgres-ordenes', cliente: clientePostgres,
-        archivos: ['microservices/ordenes/AutoTallerPro.Ordenes.Infrastructure/Esquema/001_ordenes.sql'] },
+        archivos: ['microservices/ordenes/AutoTallerPro.Ordenes.Infrastructure/Esquema/001_ordenes.sql',
+            'microservices/ordenes/AutoTallerPro.Ordenes.Infrastructure/Esquema/002_validacion_referencia.sql',
+            'microservices/ordenes/AutoTallerPro.Ordenes.Infrastructure/Esquema/003_auditoria_operaciones.sql'] },
     { modulo: 'Reportes', servicio: 'mysql-reportes', cliente: clienteMysql,
-        archivos: ['infra/mysql/reportes/001_reportes.sql'] }
+        archivos: ['infra/mysql/reportes/001_reportes.sql',
+            'infra/mysql/reportes/002_recuperacion_inbox.sql',
+            'infra/mysql/reportes/003_auditoria_operaciones.sql'] }
 ];
 
 // Cupos de la saga: 10 por servicio. INSERT IGNORE no toca los saldos ya existentes.
@@ -259,7 +268,7 @@ async function principal() {
     if (modoNube) {
         const env = leerEnv();
         exigir(env.POSTGRES_CLIENTES_CONNECTION_STRING && env.MONGO_MECANICOS_CONNECTION_STRING,
-            'El modo nube requiere las conexiones de Neon y Atlas en .env. Aplica antes los esquemas de Clientes/Vehículos 001–005 y de Mecánicos.');
+            'El modo nube requiere las conexiones de Neon y Atlas en .env. Aplica antes los esquemas de Clientes/Vehículos 001–007 y de Mecánicos.');
     }
 
     paso('2/7 Contenedores (compila y arranca; la primera vez tarda varios minutos)');

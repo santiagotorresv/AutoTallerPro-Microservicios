@@ -171,11 +171,14 @@ public sealed class UsuariosApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Authentication:Authority", Emisor);
         builder.UseSetting("Authentication:Audience", Audiencia);
         builder.ConfigureTestServices(servicios =>
+        {
+            servicios.AddSingleton<AutoTallerPro.Auditoria.IAuditoriaOperaciones, AuditoriaHttpMemoria>();
             servicios.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, opciones =>
             {
                 opciones.Configuration = new OpenIdConnectConfiguration { Issuer = Emisor };
                 opciones.Configuration.SigningKeys.Add(_clavePublica);
-            }));
+            });
+        });
     }
 
     internal string EmitirToken(

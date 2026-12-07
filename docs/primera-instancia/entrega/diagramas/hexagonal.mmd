@@ -1,0 +1,9 @@
+flowchart LR
+ H["Entrada HTTP / AMQP · Api"] --> A["Application · Casos de uso y puertos"] --> D["Domain · Reglas e invariantes"]
+ I["Infrastructure · SQL, MongoDB, HTTP, RabbitMQ"] -.->|"implementa puertos"| A
+ C["Composition root · Program.cs"] --> H
+ C --> I
+ C --> A
+ B["Auditoría técnica compartida · contratos sin drivers"]
+ H --> B
+ I --> B

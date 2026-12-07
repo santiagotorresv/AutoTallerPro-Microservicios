@@ -76,3 +76,7 @@ tmp/
 publish/
 *.pubxml
 *.azurePubxml
+
+# Herramientas Python de verificación y documentación
+__pycache__/
+*.py[cod]

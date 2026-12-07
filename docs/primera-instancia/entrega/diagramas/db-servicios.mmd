@@ -1,0 +1,14 @@
+erDiagram
+ categorias_servicio ||--o{ servicios : clasifica
+ servicios ||--|| capacidad_servicio : tiene
+ reservas_orden ||--o{ detalle_reserva : contiene
+ capacidad_servicio ||--o{ detalle_reserva : consume
+ categorias_servicio { string id PK string nombre boolean activo }
+ servicios { string id PK string categoriaservicioid FK string nombre decimal preciobase boolean activo }
+ capacidad_servicio { string servicio_id PK int capacidad int disponible }
+ reservas_orden { string orden_id PK string reserva_id UK string estado string huella }
+ detalle_reserva { string reserva_id PK,FK string servicio_id PK,FK int cantidad }
+ mensajes_reserva { string message_id PK string huella json respuesta }
+ outbox_reserva { string id PK string message_id UK json payload datetime publicado_utc string arrendamiento }
+ auditoria_reserva { string id PK string orden_id string actor_sujeto string operacion string correlation_id }
+ auditoria_operaciones { string id PK string actor_sujeto string metodo string ruta string resultado }

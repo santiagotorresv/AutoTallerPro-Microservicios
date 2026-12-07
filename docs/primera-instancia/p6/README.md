@@ -1,7 +1,7 @@
 # P6 · Órdenes, Saga orquestada e integración
 
 P6 crea el microservicio **Órdenes de Trabajo** y la **Saga orquestada** que
-coordina a Servicios (P2), Mecánicos (P3) y Reportes (P4) mediante RabbitMQ.
+coordina a Clientes/Vehículos (P1), Servicios (P2), Mecánicos (P3) y Reportes (P4) mediante RabbitMQ.
 También integra todos los módulos en Docker Compose, el Gateway y el script de
 entorno.
 
@@ -9,8 +9,8 @@ entorno.
 
 | Requisito | Implementación |
 |---|---|
-| T2 · Alta transaccional | `POST /api/ordenes-trabajo` valida con los catálogos, captura precios y deja la orden `Pendiente` con el comando de reserva en el outbox, todo en una transacción PostgreSQL. |
-| Saga orquestada | `OrquestadorSaga` + máquina de estados de `OrdenTrabajo`. Reservar cupos → asignar mecánico → confirmar. |
+| T2 · Alta transaccional | `POST /api/ordenes-trabajo` valida con los catálogos, captura precios y deja la orden `Pendiente` con el comando de validación de referencia en el outbox, todo en una transacción PostgreSQL. |
+| Saga orquestada | `OrquestadorSaga` + máquina de estados de `OrdenTrabajo`. Validar cliente/vehículo → reservar cupos → asignar mecánico → confirmar. |
 | Compensaciones | Si el mecánico falla, la orden pasa a `Compensando` y libera los cupos y la asignación. Termina `Rechazada`. |
 | T3 · Listado y detalle | Contratos de P1 (`MapearLecturasOrdenes`) sobre `LecturasOrdenesPostgres`. |
 | T4 · Anulación | `MapearAnulacionOrdenes` de P3 con los adaptadores `OrdenesAnulacionPostgres` y `CompensacionesSaga`. |
@@ -51,6 +51,9 @@ flowchart LR
     GW --> OR[Órdenes :5107] --> PG2[(PostgreSQL Órdenes)]
     GW --> RP[Reportes] --> MY2[(MySQL Reportes)]
     OR -- comandos --> MQ{{RabbitMQ saga.autotaller}}
+    MQ -- cmd.clientes-vehiculos.validar --> CV
+    CV -- evt.clientes-vehiculos.* --> MQ
+    MQ -- evt.clientes-vehiculos.* --> OR
     MQ -- cmd.servicios.* --> SV
     MQ -- cmd.mecanicos.* --> MC
     SV -- evt.servicios.* --> MQ
@@ -108,7 +111,9 @@ Los números coinciden con P3 y P1. En HTTP viajan como texto
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Pendiente: POST (outbox cmd.servicios.reservar)
+    [*] --> Pendiente: POST (outbox cmd.clientes-vehiculos.validar)
+    Pendiente --> Pendiente: evt.clientes-vehiculos.validado / cmd.servicios.reservar
+    Pendiente --> Rechazada: evt.clientes-vehiculos.rechazado o timeout de validación
     Pendiente --> Pendiente: evt.servicios.reservado / cmd.mecanicos.asignar
     Pendiente --> Rechazada: evt.servicios.rechazado
     Pendiente --> Confirmada: evt.mecanicos.asignado / evt.ot.confirmada
@@ -120,7 +125,7 @@ stateDiagram-v2
 
 | Estado | Valor | Significado |
 |---|---|---|
-| `Pendiente` | 0 | Saga en curso (paso `ReservarServicios` o `AsignarMecanico`). |
+| `Pendiente` | 0 | Saga en curso (paso `ValidarReferencia`, `ReservarServicios` o `AsignarMecanico`). |
 | `Confirmada` | 1 | Cupos reservados y mecánico asignado. Se emite R1. |
 | `Rechazada` | 2 | Falló un paso; los efectos aplicados ya se compensaron. |
 | `Anulando` | 3 | Anulación solicitada; esperando las liberaciones. |
@@ -136,12 +141,17 @@ sequenceDiagram
     participant UI as Frontend
     participant O as Órdenes
     participant MQ as RabbitMQ
+    participant CV as Clientes/Vehículos
     participant S as Servicios
     participant M as Mecánicos
     participant R as Reportes
     UI->>O: POST /api/ordenes-trabajo (X-Correlation-Id)
     O->>O: valida por Gateway, guarda Pendiente + outbox
     O-->>UI: 202 {ordenId, estado: Pendiente}
+    O->>MQ: cmd.clientes-vehiculos.validar
+    MQ->>CV: comprueba activos y propietario
+    CV->>MQ: evt.clientes-vehiculos.validado
+    MQ->>O: validado → outbox cmd.servicios.reservar
     O->>MQ: cmd.servicios.reservar
     MQ->>S: reservar (descuenta capacidad_servicio)
     S->>MQ: evt.servicios.reservado
@@ -210,6 +220,8 @@ orden con su estado actual. Nunca se crea una segunda orden.
 
 | Routing key | Productor → consumidor | Cola |
 |---|---|---|
+| `cmd.clientes-vehiculos.validar` | Órdenes → Clientes/Vehículos | `clientes-vehiculos.queue` |
+| `evt.clientes-vehiculos.validado/rechazado` | Clientes/Vehículos → Órdenes | `ordenes.queue` |
 | `cmd.servicios.reservar`, `cmp.servicios.liberar` | Órdenes → Servicios | `servicios.queue` |
 | `cmd.mecanicos.asignar`, `cmp.mecanicos.liberar` | Órdenes → Mecánicos | `mecanicos.queue` |
 | `evt.servicios.reservado/rechazado/liberado` | Servicios → Órdenes | `ordenes.queue` |
@@ -229,15 +241,19 @@ Garantías:
 - **Inbox**. `mensajes_recibidos` deduplica por `eventoId`. El ACK manual se
   envía después del commit; un fallo técnico reencola el mensaje.
 - **Respuestas viejas**. Se ignoran si no coinciden la referencia
-  (`ReservaId`/`AsignacionId`), el estado y el paso. Un evento tardío nunca
+  (`ValidacionId`/`ReservaId`/`AsignacionId`), la correlación, el estado y el paso. Un evento tardío nunca
   reactiva una orden anulada o rechazada.
 - **Concurrencia**. El UPDATE se condiciona al estado leído (concurrencia
   optimista) y se reintenta hasta 3 veces.
 - **Timeout/Retry**. Cada 30 s `ReconciliadorSaga` revisa las órdenes sin
   cambios desde hace 60 s y reenvía el comando pendiente con un `MessageId`
   nuevo y la misma `ReservaId`/`AsignacionId` (P2 y P3 son idempotentes por
-  negocio). Tras 3 reintentos un alta `Pendiente` pasa a `Compensando` con
-  `saga.tiempo_agotado`.
+  negocio). Tras 3 reintentos un alta `Pendiente` que pudo consumir recursos pasa a `Compensando` con
+  `saga.tiempo_agotado`. Si el timeout sucede durante `ValidarReferencia`, termina
+  `Rechazada` sin compensar, porque todavía no se consumieron recursos.
+
+La configuración de Clientes/Vehículos, sus migraciones y las pruebas reales de
+AMQP se describen en [referencias por RabbitMQ](../p1-p2/referencias-rabbitmq.md).
 
 ## Persistencia PostgreSQL (`Esquema/001_ordenes.sql`)
 

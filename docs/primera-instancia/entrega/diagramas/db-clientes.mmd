@@ -1,0 +1,8 @@
+erDiagram
+ clientes ||--o{ vehiculos : propietario
+ validaciones_referencia ||--|| auditoria_referencia : valida
+ clientes { uuid id PK string documento UK string nombres string primerapellido string segundoapellido boolean activo string sujetoregistro }
+ vehiculos { uuid id PK uuid clienteid FK string placa UK string marca string modelo int kilometraje string observaciones boolean activo }
+ validaciones_referencia { uuid message_id PK uuid orden_id uuid evento_id UK string huella string cuerpo datetime publicado_en uuid arrendamiento }
+ auditoria_referencia { long id PK uuid message_id FK uuid orden_id uuid cliente_id uuid vehiculo_id string actor_sujeto uuid correlation_id }
+ auditoria_operaciones { string id PK string actor_sujeto string metodo string ruta string recurso_id string resultado datetime inicio int estado_http }

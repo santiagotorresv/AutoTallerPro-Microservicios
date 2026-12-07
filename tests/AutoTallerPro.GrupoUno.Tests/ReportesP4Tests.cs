@@ -102,6 +102,38 @@ public sealed class ReportesP4Tests
     }
 
     [Fact]
+    public async Task InboxOcupadoNoSeConfirmaComoDuplicado()
+    {
+        var comprobantes = new ComprobantesFalso();
+        var inbox = new InboxFalso { Resultado = ResultadoInbox.Ocupado };
+        var generador = new GeneradorFalso(_ => throw new InvalidOperationException());
+        var servicio = new GenerarComprobanteServicio(comprobantes, generador, inbox, new BitacoraFalso(), new RelojFijo(Fecha));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => servicio.ProcesarAsync(Evento(), default));
+        Assert.Null(inbox.Estado);
+        Assert.Equal(0, generador.Llamadas);
+    }
+
+    [Theory]
+    [InlineData("lectura")]
+    [InlineData("pendiente")]
+    public async Task FalloPrevioAlGeneradorLiberaInboxParaRedelivery(string etapa)
+    {
+        var comprobantes = new ComprobantesFalso { FallarEn = etapa };
+        var inbox = new InboxFalso();
+        var generador = new GeneradorFalso(_ => "%PDF-1.4 recuperado"u8.ToArray());
+        var servicio = new GenerarComprobanteServicio(comprobantes, generador, inbox, new BitacoraFalso(), new RelojFijo(Fecha));
+        var evento = Evento();
+        await Assert.ThrowsAsync<IOException>(() => servicio.ProcesarAsync(evento, default));
+        Assert.Equal("Fallido", inbox.Estado);
+        Assert.Equal(0, generador.Llamadas);
+        comprobantes.FallarEn = null;
+        await servicio.ProcesarAsync(evento, default);
+        Assert.Equal("Procesado", inbox.Estado);
+        Assert.Equal(EstadoComprobante.Generado, comprobantes.Datos[OrdenId].Estado);
+        Assert.Equal(1, generador.Llamadas);
+    }
+
+    [Fact]
     public async Task ConsultaDistingueGeneradoPendienteEInexistente()
     {
         var comprobantes = new ComprobantesFalso();
@@ -153,12 +185,14 @@ public sealed class ReportesP4Tests
     private sealed class ComprobantesFalso : IComprobantes
     {
         public Dictionary<Guid, ComprobanteOrden> Datos { get; } = [];
+        public string? FallarEn { get; set; }
 
         public Task<ComprobanteOrden?> ObtenerAsync(Guid ordenId, CancellationToken ct)
-            => Task.FromResult(Datos.TryGetValue(ordenId, out var valor) ? valor : null);
+            => FallarEn == "lectura" ? throw new IOException("lectura") : Task.FromResult(Datos.TryGetValue(ordenId, out var valor) ? valor : null);
 
         public Task GuardarPendienteAsync(Guid ordenId, ActorReporte actor, Guid correlacion, CancellationToken ct)
         {
+            if (FallarEn == "pendiente") throw new IOException("pendiente");
             if (!Datos.ContainsKey(ordenId))
                 Datos[ordenId] = new(ordenId, EstadoComprobante.Pendiente, null, null, actor, correlacion, 0, null);
             return Task.CompletedTask;
@@ -172,7 +206,7 @@ public sealed class ReportesP4Tests
 
         public Task MarcarFallidoAsync(Guid ordenId, string error, CancellationToken ct)
         {
-            var anterior = Datos[ordenId];
+            if (!Datos.TryGetValue(ordenId, out var anterior)) return Task.CompletedTask;
             Datos[ordenId] = anterior with { Estado = EstadoComprobante.Fallido, UltimoError = error };
             return Task.CompletedTask;
         }

@@ -1,0 +1,34 @@
+sequenceDiagram
+ actor A as Usuario autenticado
+ participant O as Órdenes
+ participant Q as RabbitMQ
+ participant C as Clientes/Vehículos
+ participant S as Servicios
+ participant M as Mecánicos
+ participant R as Reportes
+ A->>O: Crear orden y solicitud idempotente
+ O->>O: Commit orden + outbox + bitácora
+ O->>Q: cmd.clientes-vehiculos.validar
+ Q->>C: Validar existencia, activos y propiedad
+ C->>Q: evt.clientes-vehiculos.validado
+ Q->>O: Validación aprobada
+ O->>Q: cmd.servicios.reservar
+ Q->>S: Reserva atómica por cantidad
+ S->>Q: evt.servicios.reservado
+ Q->>O: Reserva aprobada
+ O->>Q: cmd.mecanicos.asignar
+ Q->>M: Asignación exclusiva
+ M->>Q: evt.mecanicos.asignado
+ Q->>O: Asignación aprobada
+ O->>O: Estado Confirmada + outbox
+ O->>Q: evt.ot.confirmada
+ Q->>R: Generar y conservar PDF
+ A->>O: Anular orden confirmada
+ O->>O: Estado Anulando
+ O->>Q: Comandos de liberación
+ Q->>S: Devolver cantidades reservadas
+ Q->>M: Liberar asignación de la orden
+ S->>Q: Liberación confirmada
+ M->>Q: Liberación confirmada
+ Q->>O: Ambas confirmaciones
+ O->>O: Estado Anulada

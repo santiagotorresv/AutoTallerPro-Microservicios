@@ -1,0 +1,15 @@
+classDiagram
+ class CreadorOperacionUsuario { <<abstract>> +CrearOperacion(contexto, identidades, reloj) }
+ class CreadorCambiosCuenta
+ class CreadorReenvioInvitacion
+ class EjecucionOperacionUsuario { <<abstract>> +PrepararAsync() +EjecutarAsync() }
+ class AdministracionUsuariosServicio
+ class ReenvioInvitacion
+ class AdministracionUsuariosFacade
+ CreadorOperacionUsuario <|-- CreadorCambiosCuenta
+ CreadorOperacionUsuario <|-- CreadorReenvioInvitacion
+ EjecucionOperacionUsuario <|-- AdministracionUsuariosServicio
+ EjecucionOperacionUsuario <|-- ReenvioInvitacion
+ CreadorCambiosCuenta ..> AdministracionUsuariosServicio : crea
+ CreadorReenvioInvitacion ..> ReenvioInvitacion : crea
+ AdministracionUsuariosFacade --> CreadorOperacionUsuario : usa

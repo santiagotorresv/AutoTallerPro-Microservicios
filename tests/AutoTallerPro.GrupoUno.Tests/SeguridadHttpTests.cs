@@ -39,6 +39,7 @@ internal static class TokensPrueba
     }
     internal static void Configurar(IServiceCollection servicios)
     {
+        servicios.AddSingleton<AutoTallerPro.Auditoria.IAuditoriaOperaciones, AuditoriaHttpMemoria>();
         servicios.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, opciones =>
         {
             opciones.ConfigurationManager = null;

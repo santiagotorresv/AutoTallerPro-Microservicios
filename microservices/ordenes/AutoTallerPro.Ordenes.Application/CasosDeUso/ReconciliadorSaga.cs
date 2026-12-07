@@ -27,6 +27,8 @@ public sealed class ReconciliadorSaga(IRepositorioOrdenes ordenes, TimeProvider 
                 var mensajes = Pendientes(orden).Select(x => FabricaMensajes.Crear(x, orden, orden.CorrelationId, ahora)).ToList();
                 if (orden.Estado == EstadoOrden.Pendiente && orden.Paso == PasoSaga.ReservarServicios)
                     mensajes.Add(FabricaMensajes.Reservar(orden, orden.CorrelationId));
+                if (orden.Estado == EstadoOrden.Pendiente && orden.Paso == PasoSaga.ValidarReferencia)
+                    mensajes.Add(FabricaMensajes.ValidarReferencia(orden, orden.CorrelationId));
                 if (mensajes.Count == 0) continue;
                 await ordenes.EncolarAsync(orden.Id, mensajes, Registro(orden, $"Reintento:{string.Join(",", mensajes.Select(x => x.RoutingKey))}", ahora), ct);
             }

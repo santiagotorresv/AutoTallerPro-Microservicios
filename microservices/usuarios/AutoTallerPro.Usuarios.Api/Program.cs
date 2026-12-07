@@ -1,3 +1,6 @@
+using AutoTallerPro.Auditoria;
+using AutoTallerPro.Auditoria.Http;
+using AutoTallerPro.Usuarios.Infrastructure.Auditoria;
 using System.Security.Claims;
 using AutoTallerPro.Usuarios.Api.Adaptadores.Http;
 using AutoTallerPro.Usuarios.Api.Persistencia;
@@ -21,6 +24,7 @@ builder.Services.AddScoped<ConsultaUsuariosServicio>();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ProblemasUsuarios>();
 
+builder.Services.AddScoped<IAuditoriaOperaciones, AuditoriaOperaciones>();
 var app = builder.Build();
 
 if (aprovisionar)
@@ -51,6 +55,7 @@ if (verificarKeycloak)
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseAuthentication();
+app.UseAuditoriaOperaciones();
 app.UseAuthorization();
 
 app.MapGet("/salud", () => Results.Ok(new { estado = "OK" })).AllowAnonymous();

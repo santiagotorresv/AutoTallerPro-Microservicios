@@ -19,4 +19,5 @@
     <None Include="../../infra/mysql/usuarios/003_administracion_usuarios.sql"
           Link="Sql/003_administracion_usuarios.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup><None Include="../../infra/mysql/usuarios/004_auditoria_operaciones.sql" Link="Sql/004_auditoria_operaciones.sql" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
 </Project>

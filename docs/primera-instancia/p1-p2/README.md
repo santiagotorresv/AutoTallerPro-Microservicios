@@ -4,6 +4,8 @@ Revisión del 5 de diciembre de 2026. Rama: `feature/nueva-historia-grupo-1`. Ba
 
 **Actualización del 7 de diciembre de 2026:** se integraron P3–P6 y el usuario aprobó expresamente aplicar el esquema de reservas y configurar 10 cupos iniciales por servicio, sin agenda y con una unidad por cantidad. El esquema `004_reservas_servicios.sql` y la configuración inicial se aplicaron en la puesta en marcha, conservando los saldos existentes. Véanse la [guía P6](../p6/README.md) y la [puesta en marcha actual](../../grupo-1/interfaz-clientes-vehiculos.md). Las listas y evidencias siguientes documentan la entrega inicial del 5 de diciembre; sus pendientes corresponden a ese hito.
 
+La integración adicional de Clientes/Vehículos como primer paso de la Saga está documentada en [referencias por RabbitMQ](referencias-rabbitmq.md), con sus dos migraciones y pruebas aisladas. Su activación en una instalación existente requiere aplicar los esquemas antes de reconstruir las APIs.
+
 ## 1. Resumen y decisiones
 
 Se implementan componentes de P1 y P2 sobre los módulos existentes. El proceso principal confirmado por el usuario es Registro de Orden de Trabajo. El usuario confirmó utilizar el encargo P1/P2 adjunto y `Plan_1ra_Instancia_Sagas.docx`. No se encontró `PLAN_FINAL_MICROSERVICIOS_SAGAS.md`; no se ha inventado su contenido.

@@ -18,7 +18,7 @@ public sealed class OrquestadorSaga(IRepositorioOrdenes ordenes, IBitacoraOrdene
             if (orden is null) return "OrdenAusente";
 
             var operacion = $"Saga.{paso.Participante}.{paso.Operacion}";
-            var cambio = orden.Aplicar(paso);
+            var cambio = correlacion == orden.CorrelationId ? orden.Aplicar(paso) : null;
             if (cambio is null)
             {
                 await bitacora.RegistrarAsync(new(FabricaMensajes.ActorDe(orden), operacion, "OrdenTrabajo", orden.Id,

@@ -1,0 +1,49 @@
+flowchart TB
+ A["Recepcionista / Administrador"] --> F["Frontend Razor existente"] --> G["YARP"]
+ F --> K["Keycloak OIDC + PostgreSQL propio"]
+ subgraph SISTEMA["AutoTaller Pro microservicios .NET 10"]
+ subgraph CV["Clientes/Vehículos · Hexagonal"]
+ C1["Api + consumidor Rabbit"] --> C2["Validación y puertos Application"] --> C3["Domain Cliente / Vehículo"]
+ C4["Adapters Npgsql"] -.-> C2
+ C4 --> CP[("Neon PostgreSQL")]
+ end
+ subgraph SV["Servicios · Hexagonal"]
+ S1["Api + consumidor Rabbit"] --> S2["ReservaServiciosServicio"] --> S3["Domain cupos y reservas"]
+ S4["Adapters MySQL y Outbox"] -.-> S2
+ S4 --> SP[("MySQL")]
+ end
+ subgraph MC["Mecánicos · Clean Architecture"]
+ M1["Api + consumidor Rabbit"] --> M2["AsignacionMecanicoServicio"] --> M3["Domain asignación"]
+ M4["Adapters MongoDB y Outbox"] -.-> M2
+ M4 --> MP[("Atlas")]
+ end
+ subgraph OT["Órdenes · Clean y orquestación"]
+ O1["Api"] --> O2["Crear, orquestar, reconciliar"] --> O3["Domain OrdenTrabajo"]
+ O4["Adapters Npgsql, HTTP y Rabbit"] -.-> O2
+ O4 --> OP[("PostgreSQL")]
+ end
+ subgraph RP["Reportes · Puertos y adaptadores"]
+ R1["Api + consumidor de confirmación"] --> R2["Casos R1/R2/R3 y Strategy"]
+ R4["MySQL, QuestPDF y HTTP"] -.-> R2
+ R4 --> RD[("MySQL")]
+ end
+ subgraph US["Usuarios · Clean y Facade"]
+ U1["Api"] --> U2["Facade y Factory Method"] --> U3["Domain identidades y fichas"]
+ U4["Adapters MySQL y Keycloak"] -.-> U2
+ U4 --> UD[("MySQL")]
+ end
+ Q{{"RabbitMQ · Saga orquestada"}}
+ end
+ G --> C1
+ G --> S1
+ G --> M1
+ G --> O1
+ G --> R1
+ G --> U1
+ O4 <--> Q
+ Q <--> C1
+ Q <--> S1
+ Q <--> M1
+ Q --> R1
+ U4 --> K
+ R4 --> G

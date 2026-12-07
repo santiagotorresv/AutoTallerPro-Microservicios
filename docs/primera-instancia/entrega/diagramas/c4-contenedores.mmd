@@ -1,0 +1,18 @@
+flowchart TB
+ A["Navegador"] --> F["Razor Pages .NET 10 :5105"] --> G["Gateway YARP :5100"]
+ F -->|"OIDC"| K["Keycloak :8180"] --> KP[("PostgreSQL identidad")]
+ G --> C["Clientes/Vehículos .NET :5101"] --> CP[("Neon PostgreSQL")]
+ G --> S["Servicios .NET :5102"] --> SP[("MySQL Servicios")]
+ G --> M["Mecánicos .NET :5103"] --> MP[("MongoDB Atlas")]
+ G --> U["Usuarios .NET :5104"] --> UP[("MySQL Usuarios")]
+ U -->|"Admin REST"| K
+ U -->|"Correo vía identidad"| K
+ K --> EM["Mailpit SMTP y bandeja :8025"]
+ G --> O["Órdenes .NET :5107"] --> OP[("PostgreSQL Órdenes")]
+ G --> R["Reportes .NET :5106"] --> RP[("MySQL Reportes")]
+ O <-->|"AMQP"| Q{{"RabbitMQ topic saga.autotaller"}}
+ Q <--> C
+ Q <--> S
+ Q <--> M
+ Q --> R
+ R -->|"HTTP JWT: Órdenes y Servicios"| G

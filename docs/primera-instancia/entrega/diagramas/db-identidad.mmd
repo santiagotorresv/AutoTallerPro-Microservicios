@@ -1,0 +1,6 @@
+flowchart LR
+ K["Keycloak"] --> D[("PostgreSQL exclusivo de Keycloak")]
+ D --> R["Realm, clientes OIDC y roles"]
+ D --> U["Identidades, credenciales y sesiones"]
+ A["Usuarios API"] -->|"Admin REST, sin SQL externo"| K
+ A --> F[("MySQL propio: ficha enlazada por iss + sub")]

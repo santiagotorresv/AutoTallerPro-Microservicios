@@ -1,3 +1,6 @@
+using AutoTallerPro.Auditoria;
+using AutoTallerPro.Auditoria.Http;
+using AutoTallerPro.Reportes.Infrastructure.Auditoria;
 using MySqlConnector;
 using AutoTallerPro.ConsultasOrdenes.Application.Puertos;
 using AutoTallerPro.ConsultasOrdenes.Infrastructure.Http;
@@ -58,9 +61,11 @@ builder.Services.AddScoped<ICatalogoServiciosConsulta>(proveedor => proveedor.Ge
 builder.Services.AgregarConsultasOrdenesP1P2();
 builder.Services.AddHostedService<ConsumidorConfirmacionRabbitMq>();
 
+builder.Services.AddScoped<IAuditoriaOperaciones, AuditoriaOperaciones>();
 var app = builder.Build();
 app.UseExceptionHandler();
 app.UseAuthentication();
+app.UseAuditoriaOperaciones();
 app.UseAuthorization();
 app.MapGet("/salud", () => Results.Ok(new { estado = "OK" })).AllowAnonymous();
 app.MapearReportes();

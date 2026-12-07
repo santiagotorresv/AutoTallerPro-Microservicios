@@ -5,4 +5,5 @@
   <ItemGroup>
     <ProjectReference Include="../AutoTallerPro.Servicios.Application/AutoTallerPro.Servicios.Application.csproj" />
   </ItemGroup>
+  <ItemGroup><ProjectReference Include="../../../shared/Auditoria/AutoTallerPro.Auditoria.csproj" /></ItemGroup>
 </Project>

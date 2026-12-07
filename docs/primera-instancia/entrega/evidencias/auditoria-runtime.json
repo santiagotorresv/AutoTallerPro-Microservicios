@@ -1,0 +1,39 @@
+{
+  "servicios": {
+    "cerradas": 23,
+    "operaciones": 23,
+    "conIdentidad": 23
+  },
+  "usuarios": {
+    "cerradas": 2,
+    "operaciones": 2,
+    "conIdentidad": 2
+  },
+  "reportes": {
+    "cerradas": 7,
+    "operaciones": 7,
+    "conIdentidad": 7
+  },
+  "ordenes": {
+    "operaciones": 24,
+    "cerradas": 24,
+    "conIdentidad": 24
+  },
+  "mecanicos": {
+    "pendientes": [
+      {
+        "ruta": "/mecanicos/{id}",
+        "inicio": "2026-12-07T21:07:38.348Z"
+      }
+    ],
+    "operaciones": 12,
+    "cerradas": 11,
+    "conIdentidad": 12,
+    "nota": "Se conservan entradas EnCurso sin inventar un resultado; revisar su correlación al operar."
+  },
+  "clientes-vehiculos": {
+    "operaciones": 29,
+    "cerradas": 29,
+    "conIdentidad": 29
+  }
+}

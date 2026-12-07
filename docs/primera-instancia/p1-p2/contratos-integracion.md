@@ -2,7 +2,9 @@
 
 Estos contratos pertenecen a los componentes entregados. El encargo P1/P2 y el DOCX fueron confirmados como base; el plan Markdown final no estaba disponible. No se han modificado `shared/Contracts` ni definido DTOs definitivos en nombre de P4/P6.
 
-## Validación de referencias: endpoint implementado en Clientes/Vehículos
+## Validación de referencias: prevalidación HTTP y paso de Saga
+
+La Saga incorpora el comando `cmd.clientes-vehiculos.validar` y la cola `clientes-vehiculos.queue`. La comprobación HTTP siguiente conserva la prevalidación de pantalla y captura de datos; la Saga espera además la respuesta asíncrona antes de reservar recursos. [Contratos, migraciones y verificación](referencias-rabbitmq.md).
 
 ```http
 GET /api/clientes-vehiculos/referencias/validar?clienteId=<uuid>&vehiculoId=<uuid>

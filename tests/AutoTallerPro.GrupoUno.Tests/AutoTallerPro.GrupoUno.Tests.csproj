@@ -21,4 +21,5 @@
     <ProjectReference Include="../../integraciones/anulacion-ordenes/AutoTallerPro.AnulacionOrdenes.Application/AutoTallerPro.AnulacionOrdenes.Application.csproj" />
     <ProjectReference Include="../../integraciones/anulacion-ordenes/AutoTallerPro.AnulacionOrdenes.Infrastructure/AutoTallerPro.AnulacionOrdenes.Infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup><ProjectReference Include="../../microservices/usuarios/AutoTallerPro.Usuarios.Infrastructure/AutoTallerPro.Usuarios.Infrastructure.csproj" /></ItemGroup>
 </Project>

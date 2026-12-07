@@ -1,6 +1,8 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY Directory.Build.props global.json ./
+COPY shared/Auditoria/ shared/Auditoria/
+COPY shared/Auditoria.Http/ shared/Auditoria.Http/
 COPY microservices/mecanicos/ microservices/mecanicos/
 RUN dotnet publish microservices/mecanicos/AutoTallerPro.Mecanicos.Api/AutoTallerPro.Mecanicos.Api.csproj -c Release -o /out -p:UseAppHost=false
 

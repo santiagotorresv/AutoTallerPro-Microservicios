@@ -1,0 +1,36 @@
+flowchart TB
+ subgraph Api["Órdenes Api"]
+ E["AltaOrdenEndpoints / lecturas / anulación"]
+ H["AuditoriaOperacionesMiddleware"]
+ end
+ subgraph App["Órdenes Application"]
+ C["CrearOrdenServicio"]
+ O["OrquestadorSaga"]
+ T["ReconciliadorSaga"]
+ P["Puertos: IOrdenes, ICatalogosOrdenes"]
+ end
+ subgraph Dom["Órdenes Domain"]
+ D["OrdenTrabajo y PasoSaga: invariantes y transiciones"]
+ end
+ subgraph Infra["Órdenes Infrastructure"]
+ B["OrdenesPostgres: orden, detalle, inbox, outbox y bitácora"]
+ G["CatalogosGatewayHttp"]
+ Q["ConsumidorResultadosHosted"]
+ X["DespachadorOutboxHosted y PublicadorRabbitMq"]
+ A["AuditoriaOperaciones: persistencia propia"]
+ end
+ E --> C --> D
+ E --> P
+ C --> P
+ O --> D
+ O --> P
+ T --> P
+ B -.->|"implementa"| P
+ G -.->|"implementa"| P
+ Q --> O
+ X --> B
+ H --> A
+ B --> PG[("PostgreSQL Órdenes")]
+ A --> PG
+ X --> MQ{{"RabbitMQ"}}
+ MQ --> Q

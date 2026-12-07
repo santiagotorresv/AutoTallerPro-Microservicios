@@ -1,0 +1,5 @@
+erDiagram
+ comprobante_orden { string ordenid PK string estado blob pdf datetime generadoen string actorsujeto string correlacionid int intentos }
+ inbox_evento { string messageid PK string ordenid string huella string resultado string propietario datetime actualizadoen }
+ auditoria_reporte { long id PK string actorsujeto string operacion string entidadid string resultado string correlacionid }
+ auditoria_operaciones { string id PK string actor_sujeto string metodo string ruta string resultado }

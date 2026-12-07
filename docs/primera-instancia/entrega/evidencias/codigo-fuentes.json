@@ -1,0 +1,65 @@
+[
+  {
+    "id": "strategy",
+    "archivo": "integraciones/consultas-ordenes/AutoTallerPro.ConsultasOrdenes.Application/Estrategias/OrdenadorReporteR2.cs",
+    "inicio": 1,
+    "fin": 15,
+    "sha256": "dc197e2d99fd5e470911e405383e328e770642a17cdc26a417756ec7dd400f47"
+  },
+  {
+    "id": "factory",
+    "archivo": "microservices/usuarios/AutoTallerPro.Usuarios.Application/Fabricas/CreadorOperacionUsuario.cs",
+    "inicio": 1,
+    "fin": 26,
+    "sha256": "fbdc2c0262babbf7f64cd48443adc04219207ddd80f678b9350079ce3b8045e7"
+  },
+  {
+    "id": "factory-concreto",
+    "archivo": "microservices/usuarios/AutoTallerPro.Usuarios.Application/Fabricas/CreadorCambiosCuenta.cs",
+    "inicio": 1,
+    "fin": 12,
+    "sha256": "6e6e6988323fbab873643e50fb103c2a7905ab15db18df50be8f257528d626df"
+  },
+  {
+    "id": "facade",
+    "archivo": "microservices/usuarios/AutoTallerPro.Usuarios.Application/Fachadas/AdministracionUsuariosFacade.cs",
+    "inicio": 70,
+    "fin": 93,
+    "sha256": "a5f1a70006d7277e159311d5814bb1d632e534d9e180ab276cfb6465095e4bb9"
+  },
+  {
+    "id": "adapter",
+    "archivo": "microservices/usuarios/AutoTallerPro.Usuarios.Infrastructure/Keycloak/KeycloakIdentidadesCliente.cs",
+    "inicio": 1,
+    "fin": 40,
+    "sha256": "c1b5c41f6aab29704efa3bcaa4463dad9b75d29b41bceac6d6ce80a8b7ba5d15"
+  },
+  {
+    "id": "dominio",
+    "archivo": "microservices/ordenes/AutoTallerPro.Ordenes.Domain/OrdenTrabajo.cs",
+    "inicio": 60,
+    "fin": 99,
+    "sha256": "252fe46ecd8b80f1f1b27ca938186ec42e028b81b0933ee55012967e35706f5e"
+  },
+  {
+    "id": "puertos",
+    "archivo": "microservices/clientes-vehiculos/AutoTallerPro.ClientesVehiculos.Application/CasosDeUso/ValidarReferenciaSagaServicio.cs",
+    "inicio": 1,
+    "fin": 31,
+    "sha256": "93566af265f43ebe1651537160deab81ec225f923a554a44393ecc2bbcc8dd1f"
+  },
+  {
+    "id": "auditoria",
+    "archivo": "shared/Auditoria.Http/AuditoriaOperacionesMiddleware.cs",
+    "inicio": 15,
+    "fin": 61,
+    "sha256": "44d8ede783e2644b796f23f0e20a5c0fc76c8ea63c19790afcbbbfd3f13bb313"
+  },
+  {
+    "id": "recuperacion",
+    "archivo": "microservices/reportes/AutoTallerPro.Reportes.Infrastructure/Persistencia/InboxEventosMySql.cs",
+    "inicio": 20,
+    "fin": 43,
+    "sha256": "51621b4f7b8137592b32c111ace8d3523acfe9efa2b497dabae0b020b3914d98"
+  }
+]

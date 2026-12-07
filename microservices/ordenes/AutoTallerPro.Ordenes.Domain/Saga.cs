@@ -2,10 +2,10 @@ namespace AutoTallerPro.Ordenes.Domain;
 
 // Los números coinciden con P3 (anulación) y P1 (lecturas); en HTTP viajan como texto.
 public enum EstadoOrden { Pendiente, Confirmada, Rechazada, Anulando, Anulada, Compensando }
-public enum PasoSaga { ReservarServicios, AsignarMecanico, Finalizada, LiberarRecursos }
-public enum Participante { Servicios, Mecanicos }
-public enum OperacionPaso { Reservar, Asignar, Liberar }
-public enum AccionSaga { AsignarMecanico, LiberarServicios, LiberarMecanico, PublicarConfirmacion }
+public enum PasoSaga { ReservarServicios, AsignarMecanico, Finalizada, LiberarRecursos, ValidarReferencia }
+public enum Participante { Servicios, Mecanicos, ClientesVehiculos }
+public enum OperacionPaso { Reservar, Asignar, Liberar, Validar }
+public enum AccionSaga { AsignarMecanico, LiberarServicios, LiberarMecanico, PublicarConfirmacion, ReservarServicios }
 
 // Respuesta de un participante, ya traducida desde RabbitMQ.
 public sealed record ResultadoPaso(Participante Participante, OperacionPaso Operacion, Guid Referencia,

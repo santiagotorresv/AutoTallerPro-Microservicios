@@ -1,3 +1,6 @@
+using AutoTallerPro.Auditoria;
+using AutoTallerPro.Auditoria.Http;
+using AutoTallerPro.Mecanicos.Infrastructure.Auditoria;
 using MongoDB.Driver;
 using AutoTallerPro.Mecanicos.Api.Persistencia;
 using AutoTallerPro.Mecanicos.Api.Adaptadores;
@@ -32,8 +35,10 @@ if (!string.IsNullOrWhiteSpace(builder.Configuration["Database:Name"]))
     builder.Services.AddHostedService<InicializadorAsignaciones>();
 builder.Services.AddHostedService<RabbitMqConsumidorAsignaciones>();
 builder.Services.AddHostedService<DespachadorOutboxAsignacionesHosted>();
+builder.Services.AddScoped<IAuditoriaOperaciones, AuditoriaOperaciones>();
 var app = builder.Build();
-app.UseExceptionHandler(); app.UseAuthentication(); app.UseAuthorization();
+app.UseExceptionHandler(); app.UseAuthentication();
+app.UseAuditoriaOperaciones(); app.UseAuthorization();
 app.MapGet("/salud", () => Results.Ok(new { estado = "OK" })).AllowAnonymous();
 app.MapearMecanico();
 app.Run();
