@@ -320,5 +320,11 @@ como texto.
 
 - Un mecánico solo puede tener una orden activa (regla de P3) hasta que esa orden
   se anule. En la demo conviene usar mecánicos distintos.
+- Cuatro pruebas de frontend de `GatewayRazorTests` (P5) necesitan libre el
+  puerto `5100`. `Program.cs` del frontend lee `GrupoUno:GatewayUrl` antes del
+  `Build`, así que sus clientes de Órdenes y Reportes usan `127.0.0.1:5100`. Con
+  el Gateway de Docker levantado, esas pruebas llegan a los servicios reales y
+  fallan. Ejecuta `dotnet test` con `docker compose stop gateway` (201
+  aprobadas) o corrige la lectura en P5.
 - La anulación de una orden `Pendiente` no está permitida (P3 solo anula
   `Confirmada`). Un alta en curso se resuelve sola o por timeout.
