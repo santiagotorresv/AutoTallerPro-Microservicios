@@ -29,9 +29,9 @@ public sealed partial class GatewayRazorTests
             var categoria = await CrearCatalogoAsync(proxy, "/api/servicios/categorias",
                 new CatalogoApp.DatosCategoriaServicio("Categoría integración alta", null));
             gateway.ServicioId = await CrearCatalogoAsync(proxy, "/api/servicios/servicios",
-                new CatalogoApp.DatosServicio(categoria, "Afinado integración", null, 35m, null));
+                new CatalogoApp.DatosServicio(categoria, "Ajuste integración", null, 35m, null));
             using var mecanico = await proxy.PostAsJsonAsync("/api/mecanicos/mecanicos",
-                new PersonalApp.DatosMecanico("Ana", "López", "7910002", "71111122", null, "Electricidad"));
+                new PersonalApp.DatosMecanico("Rosa", "López", "7910002", "71111122", null, "Electricidad"));
             Assert.Equal(HttpStatusCode.Created, mecanico.StatusCode);
             gateway.MecanicoId = (await mecanico.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!;
 
