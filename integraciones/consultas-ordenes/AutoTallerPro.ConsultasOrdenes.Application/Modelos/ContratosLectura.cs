@@ -8,7 +8,7 @@ public sealed record ContextoConsulta(ActorConsulta Actor, Guid CorrelationId)
         && Uri.TryCreate(Actor.Emisor, UriKind.Absolute, out var emisor)
         && emisor.Scheme is "http" or "https" && CorrelationId != Guid.Empty;
 }
-public enum EstadoOrdenLectura { Pendiente, Confirmada, Rechazada, Anulando, Anulada }
+public enum EstadoOrdenLectura { Pendiente, Confirmada, Rechazada, Anulando, Anulada, Compensando }
 public sealed record CabeceraOrden(Guid Id, Guid ClienteId, Guid VehiculoId, string? MecanicoId,
     DateTimeOffset FechaCreacion, decimal Subtotal, decimal Impuesto, decimal Total,
     EstadoOrdenLectura Estado, ActorConsulta Creador, DateTimeOffset? FechaAnulacion = null, ActorConsulta? Anulador = null);

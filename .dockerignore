@@ -5,6 +5,8 @@
 !frontend-app/**
 !gateway/
 !gateway/**
+!integraciones/
+!integraciones/**
 !microservices/
 !microservices/**
 !shared/
