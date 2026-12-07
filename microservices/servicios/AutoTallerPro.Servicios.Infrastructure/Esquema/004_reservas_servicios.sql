@@ -1,5 +1,5 @@
--- PROPUESTA P2: no incluida en Esquema/ ni en el arranque. Requiere aprobación de reglas y revisión P6.
--- No crea capacidad por defecto. Las pruebas aisladas configuran sus propios valores.
+-- Reservas de la saga (P2), aprobadas e integradas por P6. Se aplica con infra/levantar-entorno.cjs.
+-- No crea capacidad: el entorno siembra 10 cupos por servicio sin reiniciar el saldo disponible.
 CREATE TABLE IF NOT EXISTS capacidad_servicio (
  servicio_id char(36) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
  capacidad int NOT NULL, disponible int NOT NULL,

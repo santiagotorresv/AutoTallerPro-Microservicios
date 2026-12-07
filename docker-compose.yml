@@ -77,6 +77,48 @@ services:
       - mysql-usuarios-data:/var/lib/mysql
     healthcheck: *mysql-health
 
+  postgres-ordenes:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${POSTGRES_ORDENES_DB:?Define POSTGRES_ORDENES_DB}
+      POSTGRES_USER: ${POSTGRES_ORDENES_USER:?Define POSTGRES_ORDENES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_ORDENES_PASSWORD:?Define POSTGRES_ORDENES_PASSWORD}
+    ports:
+      - "127.0.0.1:${POSTGRES_ORDENES_PORT:-5434}:5432"
+    volumes:
+      - postgres-ordenes-data:/var/lib/postgresql/data
+    healthcheck: *postgres-health
+
+  mysql-reportes:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${MYSQL_REPORTES_DB:?Define MYSQL_REPORTES_DB}
+      MYSQL_USER: ${MYSQL_REPORTES_USER:?Define MYSQL_REPORTES_USER}
+      MYSQL_PASSWORD: ${MYSQL_REPORTES_PASSWORD:?Define MYSQL_REPORTES_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_REPORTES_ROOT_PASSWORD:?Define MYSQL_REPORTES_ROOT_PASSWORD}
+    ports:
+      - "127.0.0.1:${MYSQL_REPORTES_PORT:-3309}:3306"
+    volumes:
+      - mysql-reportes-data:/var/lib/mysql
+    healthcheck: *mysql-health
+
+  rabbitmq:
+    image: rabbitmq:4.1-management
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Define RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Define RABBITMQ_PASSWORD}
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_WEB_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, ping]
+      interval: 10s
+      timeout: 10s
+      start_period: 20s
+      retries: 12
+
   postgres-keycloak:
     image: postgres:17
     environment:
@@ -148,6 +190,9 @@ services:
       Autenticacion__Authority: http://127.0.0.1:${KEYCLOAK_PORT:-8180}/realms/autotaller
       Autenticacion__MetadataAddress: http://keycloak:8080/realms/autotaller/.well-known/openid-configuration
       Autenticacion__ClientSecret: ${KEYCLOAK_FRONTEND_CLIENT_SECRET:-}
+      Ordenes__CreacionHabilitada: "true"
+      Ordenes__AnulacionHabilitada: "true"
+      Reportes__ComprobantesHabilitados: "true"
     ports:
       - "127.0.0.1:5105:8080"
 
@@ -163,6 +208,8 @@ services:
       ReverseProxy__Clusters__ms-servicios__Destinations__principal__Address: http://ms-servicios:8080/
       ReverseProxy__Clusters__ms-mecanicos__Destinations__principal__Address: http://ms-mecanicos:8080/
       ReverseProxy__Clusters__ms-usuarios__Destinations__principal__Address: http://ms-usuarios:8080/
+      ReverseProxy__Clusters__ms-reportes__Destinations__principal__Address: http://ms-reportes:8080/
+      ReverseProxy__Clusters__ms-ordenes__Destinations__principal__Address: http://ms-ordenes:8080/
     ports:
       - "127.0.0.1:5100:8080"
 
@@ -195,8 +242,15 @@ services:
       Database__Name: ${MYSQL_SERVICIOS_DB:?Define MYSQL_SERVICIOS_DB}
       Database__User: ${MYSQL_SERVICIOS_USER:?Define MYSQL_SERVICIOS_USER}
       Database__Password: ${MYSQL_SERVICIOS_PASSWORD:?Define MYSQL_SERVICIOS_PASSWORD}
+      Mensajeria__Habilitada: "true"
+      Mensajeria__Host: rabbitmq
+      Mensajeria__Usuario: ${RABBITMQ_USER:?Define RABBITMQ_USER}
+      Mensajeria__Contrasena: ${RABBITMQ_PASSWORD:?Define RABBITMQ_PASSWORD}
     ports:
       - "127.0.0.1:5102:8080"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
 
   ms-mecanicos:
     build:
@@ -212,8 +266,15 @@ services:
       Database__User: ${MONGO_MECANICOS_USER:?Define MONGO_MECANICOS_USER}
       Database__Password: ${MONGO_MECANICOS_PASSWORD:?Define MONGO_MECANICOS_PASSWORD}
       Database__AuthSource: ${MONGO_MECANICOS_DB:?Define MONGO_MECANICOS_DB}
+      Mensajeria__Habilitada: "true"
+      Mensajeria__Host: rabbitmq
+      Mensajeria__Usuario: ${RABBITMQ_USER:?Define RABBITMQ_USER}
+      Mensajeria__Contrasena: ${RABBITMQ_PASSWORD:?Define RABBITMQ_PASSWORD}
     ports:
       - "127.0.0.1:5103:8080"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
 
   ms-usuarios:
     build:
@@ -235,6 +296,59 @@ services:
     ports:
       - "127.0.0.1:5104:8080"
 
+  ms-reportes:
+    build:
+      context: .
+      dockerfile: microservices/reportes/AutoTallerPro.Reportes.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Authentication__Authority: http://127.0.0.1:${KEYCLOAK_PORT:-8180}/realms/autotaller
+      Authentication__MetadataAddress: http://keycloak:8080/realms/autotaller/.well-known/openid-configuration
+      Database__Host: mysql-reportes
+      Database__Port: "3306"
+      Database__Name: ${MYSQL_REPORTES_DB:?Define MYSQL_REPORTES_DB}
+      Database__User: ${MYSQL_REPORTES_USER:?Define MYSQL_REPORTES_USER}
+      Database__Password: ${MYSQL_REPORTES_PASSWORD:?Define MYSQL_REPORTES_PASSWORD}
+      Integraciones__Gateway: http://gateway:8080/
+      RabbitMq__Habilitado: "true"
+      RabbitMq__Host: rabbitmq
+      RabbitMq__User: ${RABBITMQ_USER:?Define RABBITMQ_USER}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:?Define RABBITMQ_PASSWORD}
+      RabbitMq__Exchange: saga.autotaller
+    ports:
+      - "127.0.0.1:${REPORTES_API_PORT:-5106}:8080"
+    depends_on:
+      mysql-reportes:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  ms-ordenes:
+    build:
+      context: .
+      dockerfile: microservices/ordenes/AutoTallerPro.Ordenes.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Authentication__Authority: http://127.0.0.1:${KEYCLOAK_PORT:-8180}/realms/autotaller
+      Authentication__MetadataAddress: http://keycloak:8080/realms/autotaller/.well-known/openid-configuration
+      Database__Host: postgres-ordenes
+      Database__Port: "5432"
+      Database__Name: ${POSTGRES_ORDENES_DB:?Define POSTGRES_ORDENES_DB}
+      Database__User: ${POSTGRES_ORDENES_USER:?Define POSTGRES_ORDENES_USER}
+      Database__Password: ${POSTGRES_ORDENES_PASSWORD:?Define POSTGRES_ORDENES_PASSWORD}
+      Integraciones__Gateway: http://gateway:8080/
+      Mensajeria__Habilitada: "true"
+      Mensajeria__Host: rabbitmq
+      Mensajeria__Usuario: ${RABBITMQ_USER:?Define RABBITMQ_USER}
+      Mensajeria__Contrasena: ${RABBITMQ_PASSWORD:?Define RABBITMQ_PASSWORD}
+    ports:
+      - "127.0.0.1:${ORDENES_API_PORT:-5107}:8080"
+    depends_on:
+      postgres-ordenes:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
 networks:
   default:
     driver: bridge
@@ -247,3 +361,6 @@ volumes:
   mysql-usuarios-data:
   postgres-keycloak-data:
   mailpit-data:
+  postgres-ordenes-data:
+  mysql-reportes-data:
+  rabbitmq-data:

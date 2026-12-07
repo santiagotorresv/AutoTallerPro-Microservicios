@@ -54,6 +54,7 @@ builder.Services.AddHttpClient<ClienteCatalogoServiciosHttp>(cliente =>
         cliente.Timeout = TimeSpan.FromSeconds(15);
     })
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddScoped<ICatalogoServiciosConsulta>(proveedor => proveedor.GetRequiredService<ClienteCatalogoServiciosHttp>());
 builder.Services.AgregarConsultasOrdenesP1P2();
 builder.Services.AddHostedService<ConsumidorConfirmacionRabbitMq>();
 

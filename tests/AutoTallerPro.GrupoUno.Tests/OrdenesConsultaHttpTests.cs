@@ -44,7 +44,7 @@ public sealed partial class GatewayRazorTests
             doble.ServicioId = await CrearCatalogoAsync(proxy, "/api/servicios/servicios",
                 new CatalogoApp.DatosServicio(categoria, "Lavado de prueba", null, 999m, null));
             using var mecanico = await proxy.PostAsJsonAsync("/api/mecanicos/mecanicos",
-                new PersonalApp.DatosMecanico("Ana", "Rojas", "7700002", "71111122", null, "Electricidad"));
+                new PersonalApp.DatosMecanico("Rosa", "Rojas", "7700002", "71111122", null, "Electricidad"));
             Assert.Equal(HttpStatusCode.Created, mecanico.StatusCode);
             doble.MecanicoId = (await mecanico.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!;
 
@@ -54,7 +54,7 @@ public sealed partial class GatewayRazorTests
             Assert.Equal(6, Regex.Matches(lista, "<tr>[^<]*<td><time").Count);
             Assert.Single(Regex.Matches(lista, "data-ver-comprobante").Cast<Match>());
             Assert.Contains("Cliente consulta", lista);
-            Assert.Contains("Ana Rojas", lista);
+            Assert.Contains("Rosa Rojas", lista);
             foreach (var estado in new[] { "Pendiente", "Confirmada", "Compensando", "Rechazada", "Anulando", "Anulada" })
                 Assert.Matches($""">\s*{estado}\s*</span>""", lista);
 
@@ -76,7 +76,7 @@ public sealed partial class GatewayRazorTests
             Assert.DoesNotContain("Bs. 999,00", detalle);
             Assert.Contains("Toyota", detalle);
             Assert.Contains("Cliente consulta", detalle);
-            Assert.Contains("Ana Rojas", detalle);
+            Assert.Contains("Rosa Rojas", detalle);
             Assert.DoesNotContain("<form", detalle);
             Assert.DoesNotContain("<input", detalle);
             Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync($"/Ordenes?handler=Detalle&id={Guid.NewGuid()}")).StatusCode);

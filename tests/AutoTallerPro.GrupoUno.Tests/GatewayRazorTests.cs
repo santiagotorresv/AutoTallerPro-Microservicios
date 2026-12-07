@@ -87,7 +87,10 @@ public sealed partial class GatewayRazorTests
                 {
                     ["ReverseProxy:Clusters:ms-clientes:Destinations:principal:Address"] = clienteDirecto.BaseAddress!.ToString(),
                     ["ReverseProxy:Clusters:ms-servicios:Destinations:principal:Address"] = catalogoDirecto.BaseAddress!.ToString(),
-                    ["ReverseProxy:Clusters:ms-mecanicos:Destinations:principal:Address"] = personalDirecto.BaseAddress!.ToString()
+                    ["ReverseProxy:Clusters:ms-mecanicos:Destinations:principal:Address"] = personalDirecto.BaseAddress!.ToString(),
+                    // Órdenes y Reportes sin destino disponible, aunque el entorno local esté levantado.
+                    ["ReverseProxy:Clusters:ms-ordenes:Destinations:principal:Address"] = "http://127.0.0.1:9/",
+                    ["ReverseProxy:Clusters:ms-reportes:Destinations:principal:Address"] = "http://127.0.0.1:9/"
                 });
             }).ConfigureServices(TokensPrueba.Configurar));
         gateway.UseKestrel(0);
@@ -99,7 +102,8 @@ public sealed partial class GatewayRazorTests
         using var frontend = new WebApplicationFactory<FrontendAssembly>().WithWebHostBuilder(builder =>
         {
             builder.UseUrls("http://127.0.0.1:0")
-                .ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?> { ["GrupoUno:GatewayUrl"] = proxy.BaseAddress!.ToString() }))
+                .ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
+                    { ["GrupoUno:GatewayUrl"] = new UriBuilder(proxy.BaseAddress!) { Host = "127.0.0.1" }.Uri.ToString() }))
                 .ConfigureServices(sp => sp.AddAuthentication("SesionPrueba").AddScheme<AuthenticationSchemeOptions, SesionPrueba>("SesionPrueba", _ => { }));
             configurarFrontend?.Invoke(builder);
         });

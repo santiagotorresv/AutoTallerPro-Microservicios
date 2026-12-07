@@ -13,7 +13,9 @@ public sealed class ArquitecturaPrimeraInstanciaTests
             typeof(AutoTallerPro.ClientesVehiculos.Domain.Cliente).Assembly,
             typeof(ReservaServiciosServicio).Assembly, typeof(AutoTallerPro.Servicios.Domain.Servicio).Assembly,
             typeof(ConsultaOrdenes).Assembly, typeof(AutoTallerPro.Reportes.Application.CasosDeUso.GenerarComprobanteServicio).Assembly,
-            typeof(AutoTallerPro.Reportes.Domain.ComprobanteOrden).Assembly };
+            typeof(AutoTallerPro.Reportes.Domain.ComprobanteOrden).Assembly,
+            typeof(AutoTallerPro.Ordenes.Application.CasosDeUso.OrquestadorSaga).Assembly,
+            typeof(AutoTallerPro.Ordenes.Domain.OrdenTrabajo).Assembly };
         foreach (var ensamblado in ensamblados)
         foreach (var referencia in ensamblado.GetReferencedAssemblies())
             Assert.DoesNotContain(new[] { "MySql", "Npgsql", "MongoDB", "RabbitMQ", "Microsoft.AspNetCore", "Yarp", "Infrastructure" },

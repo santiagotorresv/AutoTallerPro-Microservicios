@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../AutoTallerPro.Ordenes.Domain/AutoTallerPro.Ordenes.Domain.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,9 +1,11 @@
 using MongoDB.Driver;
 using AutoTallerPro.Mecanicos.Api.Persistencia;
 using AutoTallerPro.Mecanicos.Api.Adaptadores;
+using AutoTallerPro.Mecanicos.Api.Mensajeria;
 using AutoTallerPro.Mecanicos.Api.Seguridad;
 using AutoTallerPro.Mecanicos.Application.CasosDeUso;
 using AutoTallerPro.Mecanicos.Application.Puertos;
+using AutoTallerPro.Mecanicos.Infrastructure.Asignaciones;
 using AutoTallerPro.Mecanicos.Infrastructure.Persistencia;
 var builder = WebApplication.CreateBuilder(args);
 builder.AgregarSeguridad();
@@ -19,6 +21,17 @@ builder.Services.AddSingleton<IMongoClient>(_ => new MongoClient(ConfiguracionPe
 builder.Services.AddSingleton(sp => sp.GetRequiredService<IMongoClient>().GetDatabase(Requerido("Name")));
 builder.Services.AddScoped<IMecanicoRepositorio, MecanicoRepositorio>();
 builder.Services.AddScoped<MecanicoServicio>();
+builder.Services.AddScoped<IAsignacionesMecanico, AsignacionMecanicoRepositorio>();
+builder.Services.AddScoped<IOutboxAsignaciones, OutboxAsignacionesMongo>();
+builder.Services.AddScoped<AsignacionMecanicoServicio>();
+builder.Services.AddScoped<DespachadorOutboxAsignaciones>();
+builder.Services.Configure<OpcionesMensajeria>(builder.Configuration.GetSection("Mensajeria"));
+builder.Services.AddSingleton<RabbitMqPublicadorResultadoAsignacion>();
+builder.Services.AddSingleton<IPublicadorResultadoAsignacion>(sp => sp.GetRequiredService<RabbitMqPublicadorResultadoAsignacion>());
+if (!string.IsNullOrWhiteSpace(builder.Configuration["Database:Name"]))
+    builder.Services.AddHostedService<InicializadorAsignaciones>();
+builder.Services.AddHostedService<RabbitMqConsumidorAsignaciones>();
+builder.Services.AddHostedService<DespachadorOutboxAsignacionesHosted>();
 var app = builder.Build();
 app.UseExceptionHandler(); app.UseAuthentication(); app.UseAuthorization();
 app.MapGet("/salud", () => Results.Ok(new { estado = "OK" })).AllowAnonymous();

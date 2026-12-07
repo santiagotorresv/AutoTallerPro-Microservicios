@@ -27,16 +27,17 @@ builder.Services.AddRazorPages(opciones =>
     mensajes.SetNonPropertyValueMustBeANumberAccessor(() => "Ingrese un número válido.");
 });
 
-var gateway = builder.Configuration["GrupoUno:GatewayUrl"] ??
-    (Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true"
-        ? "http://gateway:8080/"
-        : "http://127.0.0.1:5100/");
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<BorradoresOrden>();
 builder.Services.AddScoped<ReintentosUsuarios>();
-void ConfigurarGateway(HttpClient cliente)
+// La URL se lee al crear cada cliente, con la configuración final del host (incluida la de pruebas).
+void ConfigurarGateway(IServiceProvider servicios, HttpClient cliente)
 {
+    var gateway = servicios.GetRequiredService<IConfiguration>()["GrupoUno:GatewayUrl"] ??
+        (Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true"
+            ? "http://gateway:8080/"
+            : "http://127.0.0.1:5100/");
     cliente.BaseAddress = new Uri(gateway.TrimEnd('/') + "/");
     cliente.Timeout = TimeSpan.FromSeconds(20);
 }
