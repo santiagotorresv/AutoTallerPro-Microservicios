@@ -1,3 +1,6 @@
+using AutoTallerPro.Auditoria;
+using AutoTallerPro.Auditoria.Http;
+using AutoTallerPro.Servicios.Infrastructure.Auditoria;
 using MySqlConnector;
 using AutoTallerPro.Servicios.Api.Adaptadores;
 using AutoTallerPro.Servicios.Api.Mensajeria;
@@ -32,9 +35,11 @@ builder.Services.AddSingleton<RabbitMqPublicadorResultadoReserva>();
 builder.Services.AddSingleton<IPublicadorResultadoReserva>(sp => sp.GetRequiredService<RabbitMqPublicadorResultadoReserva>());
 builder.Services.AddHostedService<RabbitMqConsumidorReservas>();
 builder.Services.AddHostedService<DespachadorOutboxReservasHosted>();
+builder.Services.AddScoped<IAuditoriaOperaciones, AuditoriaOperaciones>();
 var app = builder.Build();
 app.UseExceptionHandler();
 app.UseAuthentication();
+app.UseAuditoriaOperaciones();
 app.UseAuthorization();
 app.MapGet("/salud", () => Results.Ok(new { estado = "OK" })).AllowAnonymous();
 app.MapearCategoriaServicio();

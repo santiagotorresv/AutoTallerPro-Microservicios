@@ -62,7 +62,7 @@ public sealed class MySqlUsuariosAislado : IAsyncLifetime
     {
         await using var conexion = new MySqlConnection(_opciones.ConnectionString);
         await conexion.OpenAsync();
-        foreach (string archivo in new[] { "001_persistencia_usuarios.sql", "002_altas_usuarios.sql", "003_administracion_usuarios.sql" })
+        foreach (string archivo in new[] { "001_persistencia_usuarios.sql", "002_altas_usuarios.sql", "003_administracion_usuarios.sql", "004_auditoria_operaciones.sql" })
         {
             string sql = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Sql", archivo));
             await using var comando = new MySqlCommand(sql, conexion);

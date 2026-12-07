@@ -70,6 +70,7 @@ public sealed class ConsumidorConfirmacionRabbitMq(
                     arguments: null, cancellationToken: stoppingToken);
                 await canal.QueueBindAsync(cola, intercambio, enrutamiento, arguments: null,
                     cancellationToken: stoppingToken);
+                await canal.BasicQosAsync(0, 1, false, stoppingToken);
 
                 var consumidor = new AsyncEventingBasicConsumer(canal);
                 consumidor.ReceivedAsync += async (_, entrega) => await ProcesarAsync(canal, entrega, stoppingToken);
@@ -117,6 +118,7 @@ public sealed class ConsumidorConfirmacionRabbitMq(
         catch (Exception ex)
         {
             logger.LogError(ex, "No se pudo procesar la confirmación; se reintentará.");
+            await Task.Delay(TimeSpan.FromSeconds(2), ct);
             await canal.BasicNackAsync(entrega.DeliveryTag, false, true, ct);
         }
     }

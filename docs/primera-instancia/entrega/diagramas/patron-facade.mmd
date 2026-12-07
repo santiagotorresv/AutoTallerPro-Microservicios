@@ -1,0 +1,10 @@
+classDiagram
+ class EndpointsUsuarios
+ class AdministracionUsuariosFacade { +EditarAsync() +DesactivarAsync() +ReactivarAsync() +ReenviarInvitacionAsync() }
+ class IIdentidadesKeycloak { <<interface>> }
+ class IFichasAdministrativas { <<interface>> }
+ class CreadorOperacionUsuario { <<abstract>> }
+ EndpointsUsuarios --> AdministracionUsuariosFacade
+ AdministracionUsuariosFacade --> IIdentidadesKeycloak
+ AdministracionUsuariosFacade --> IFichasAdministrativas
+ AdministracionUsuariosFacade --> CreadorOperacionUsuario

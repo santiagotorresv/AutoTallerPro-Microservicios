@@ -1,0 +1,8 @@
+classDiagram
+ class IEstrategiaOrdenR2 { <<interface>> +Criterio +Ordenar(filas, descendente) }
+ class OrdenPorFecha
+ class OrdenPorTotal
+ class OrdenadorReporteR2 { +Ordenar(filas, criterio, descendente) }
+ IEstrategiaOrdenR2 <|.. OrdenPorFecha
+ IEstrategiaOrdenR2 <|.. OrdenPorTotal
+ OrdenadorReporteR2 o--> IEstrategiaOrdenR2 : delega algoritmo

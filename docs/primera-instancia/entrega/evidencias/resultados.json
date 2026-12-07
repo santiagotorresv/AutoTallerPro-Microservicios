@@ -1,0 +1,159 @@
+{
+  "fecha": "2026-12-07T17:22:28.677367-04:00",
+  "rama": "feature/clientes-vehiculos-rabbitmq",
+  "suiteCompleta": {
+    "total": 435,
+    "aprobadas": 377,
+    "fallidas": 0,
+    "omitidas": 58
+  },
+  "proyectos": {
+    "AutoTallerPro.Usuarios.Tests": {
+      "total": 144,
+      "aprobadas": 108,
+      "fallidas": 0,
+      "omitidas": 36
+    },
+    "AutoTallerPro.Frontend.Tests": {
+      "total": 20,
+      "aprobadas": 20,
+      "fallidas": 0,
+      "omitidas": 0
+    },
+    "AutoTallerPro.GrupoUno.Tests": {
+      "total": 271,
+      "aprobadas": 249,
+      "fallidas": 0,
+      "omitidas": 22
+    }
+  },
+  "pruebasFocalizadasConPersistenciaReal": {
+    "total": 22,
+    "aprobadas": 22,
+    "fallidas": 0,
+    "omitidas": 0
+  },
+  "validacionRabbitConPostgresTemporal": {
+    "total": 3,
+    "aprobadas": 3,
+    "fallidas": 0,
+    "omitidas": 0
+  },
+  "navegador": {
+    "chrome": true,
+    "casosEnSuiteCompleta": 3,
+    "alcance": "Alta y borrador; consulta, modal y anulación; R1/R2/R3 con hosts aislados."
+  },
+  "sagaReal": {
+    "fecha": "2026-12-07T21:03:07.766Z",
+    "tipo": "Saga real mediante UI existente, seguida de anulación",
+    "antes": {
+      "cupos": 9,
+      "mecanicoLibre": true
+    },
+    "ordenId": "45506a0d-d088-418c-8e3b-15f842b09b96",
+    "resultado": "Aprobado",
+    "confirmada": {
+      "estado": "Confirmada",
+      "serviciosLiberados": false,
+      "mecanicoLiberado": false,
+      "actor": true,
+      "correlacion": "ede3e5b8-155b-44d2-b62e-f1f84f43666e"
+    },
+    "reserva": {
+      "estado": "Reservada",
+      "cantidad": 1,
+      "disponible": 8
+    },
+    "asignacion": {
+      "estado": "Asignada",
+      "actorAsignacion": true,
+      "actorLiberacion": false,
+      "auditoria": 1
+    },
+    "referencia": {
+      "validaciones": 1,
+      "identidad": true,
+      "resultado": "ReferenciaValidada"
+    },
+    "pdf": {
+      "estado": "Generado",
+      "bytes": 48498
+    },
+    "anulada": {
+      "estado": "Anulada",
+      "serviciosLiberados": true,
+      "mecanicoLiberado": true,
+      "actor": true,
+      "correlacion": "ede3e5b8-155b-44d2-b62e-f1f84f43666e"
+    },
+    "liberacion": {
+      "estado": "Liberada",
+      "actorAsignacion": true,
+      "actorLiberacion": true,
+      "auditoria": 3
+    },
+    "despues": {
+      "cupos": 9,
+      "mecanicoLibre": true
+    }
+  },
+  "auditoriaSeisBases": {
+    "servicios": {
+      "cerradas": 23,
+      "operaciones": 23,
+      "conIdentidad": 23
+    },
+    "usuarios": {
+      "cerradas": 2,
+      "operaciones": 2,
+      "conIdentidad": 2
+    },
+    "reportes": {
+      "cerradas": 7,
+      "operaciones": 7,
+      "conIdentidad": 7
+    },
+    "ordenes": {
+      "operaciones": 24,
+      "cerradas": 24,
+      "conIdentidad": 24
+    },
+    "mecanicos": {
+      "pendientes": [
+        {
+          "ruta": "/mecanicos/{id}",
+          "inicio": "2026-12-07T21:07:38.348Z"
+        }
+      ],
+      "operaciones": 12,
+      "cerradas": 11,
+      "conIdentidad": 12,
+      "nota": "Se conservan entradas EnCurso sin inventar un resultado; revisar su correlación al operar."
+    },
+    "clientes-vehiculos": {
+      "operaciones": 29,
+      "cerradas": 29,
+      "conIdentidad": 29
+    }
+  },
+  "frontend": {
+    "sinCambios": true,
+    "archivosComparados": 226,
+    "metodo": "SHA256 antes y después de archivos fuente, excluyendo bin/obj/node_modules"
+  },
+  "limites": [
+    "Los conteos de las ejecuciones focalizadas se solapan con la suite; no se suman como pruebas únicas.",
+    "Las pruebas omitidas requieren sus propios entornos y no se declaran aprobadas.",
+    "Se conserva una consulta histórica EnCurso de Mecánicos; no se sobrescribe su resultado. La desconexión del cliente tiene prueba de regresión y cierre 499.",
+    "La defensa, completar los espacios de la carátula y subir el documento al LMS corresponden al equipo.",
+    "Sin commit, push ni merge en esta tarea."
+  ],
+  "despliegue": {
+    "apiActualizadas": 6,
+    "contenedoresActivos": 16,
+    "colasConUnConsumidor": 5,
+    "frontendReconstruido": false,
+    "gatewayReconstruido": false
+  }
+}

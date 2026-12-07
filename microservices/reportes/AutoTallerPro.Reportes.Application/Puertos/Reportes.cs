@@ -25,7 +25,8 @@ public enum ResultadoInbox
 {
     Nuevo,
     Duplicado,
-    Conflicto
+    Conflicto,
+    Ocupado
 }
 
 public interface IInboxEventos

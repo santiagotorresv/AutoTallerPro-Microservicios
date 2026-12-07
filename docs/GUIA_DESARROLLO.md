@@ -1,5 +1,7 @@
 # Guía de desarrollo de AutoTaller Pro EC3
 
+> Esta guía describe la etapa EC3. Para el estado de Microservicios y Sagas de Primera Instancia, consultar la [entrega actual](primera-instancia/entrega/README.md). Los alcances y conteos de la etapa inicial no representan la instalación actual.
+
 1. [Introducción al proyecto](#introducción-al-proyecto)
 2. [Arquitectura general](#arquitectura-general)
 3. [Organización del repositorio](#organización-del-repositorio)

@@ -49,16 +49,16 @@ public sealed class ComprobantesMySql(Conexion conexiones) : IComprobantes
             INSERT INTO comprobante_orden (ordenid, estado, pdf, generadoen, actoremisor, actorsujeto, actornombre, correlacionid, intentos, ultimoerror, actualizadoen)
             VALUES (@id, 'Generado', @pdf, @generadoen, @emisor, @sujeto, @nombre, @correlacion, @intentos, NULL, @ahora) AS nuevo
             ON DUPLICATE KEY UPDATE
-                estado = 'Generado',
-                pdf = nuevo.pdf,
-                generadoen = nuevo.generadoen,
-                actoremisor = nuevo.actoremisor,
-                actorsujeto = nuevo.actorsujeto,
-                actornombre = nuevo.actornombre,
-                correlacionid = nuevo.correlacionid,
-                intentos = nuevo.intentos,
-                ultimoerror = NULL,
-                actualizadoen = nuevo.actualizadoen
+                pdf = IF(comprobante_orden.estado = 'Generado', comprobante_orden.pdf, nuevo.pdf),
+                generadoen = IF(comprobante_orden.estado = 'Generado', comprobante_orden.generadoen, nuevo.generadoen),
+                actoremisor = IF(comprobante_orden.estado = 'Generado', comprobante_orden.actoremisor, nuevo.actoremisor),
+                actorsujeto = IF(comprobante_orden.estado = 'Generado', comprobante_orden.actorsujeto, nuevo.actorsujeto),
+                actornombre = IF(comprobante_orden.estado = 'Generado', comprobante_orden.actornombre, nuevo.actornombre),
+                correlacionid = IF(comprobante_orden.estado = 'Generado', comprobante_orden.correlacionid, nuevo.correlacionid),
+                intentos = IF(comprobante_orden.estado = 'Generado', comprobante_orden.intentos, nuevo.intentos),
+                ultimoerror = IF(comprobante_orden.estado = 'Generado', comprobante_orden.ultimoerror, NULL),
+                actualizadoen = IF(comprobante_orden.estado = 'Generado', comprobante_orden.actualizadoen, nuevo.actualizadoen),
+                estado = 'Generado'
             """,
             ("id", comprobante.OrdenId.ToString()), ("pdf", comprobante.Pdf),
             ("generadoen", comprobante.GeneradoEn?.UtcDateTime),
@@ -73,7 +73,7 @@ public sealed class ComprobantesMySql(Conexion conexiones) : IComprobantes
         await using var conexion = conexiones.Crear();
         await conexion.OpenAsync(ct);
         await using var comando = Sql.Comando(conexion,
-            "UPDATE comprobante_orden SET estado='Fallido', ultimoerror=@error, intentos=intentos+1, actualizadoen=@ahora WHERE ordenid=@id",
+            "UPDATE comprobante_orden SET estado='Fallido', ultimoerror=@error, intentos=intentos+1, actualizadoen=@ahora WHERE ordenid=@id AND estado <> 'Generado'",
             ("id", ordenId.ToString()), ("error", error), ("ahora", DateTime.UtcNow));
         await comando.ExecuteNonQueryAsync(ct);
     }

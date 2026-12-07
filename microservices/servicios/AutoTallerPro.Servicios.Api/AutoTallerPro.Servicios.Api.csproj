@@ -7,4 +7,5 @@
     <ProjectReference Include="../AutoTallerPro.Servicios.Application/AutoTallerPro.Servicios.Application.csproj" />
     <ProjectReference Include="../AutoTallerPro.Servicios.Infrastructure/AutoTallerPro.Servicios.Infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup><ProjectReference Include="../../../shared/Auditoria.Http/AutoTallerPro.Auditoria.Http.csproj" /></ItemGroup>
 </Project>

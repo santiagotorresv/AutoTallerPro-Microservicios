@@ -1,3 +1,6 @@
+using AutoTallerPro.Auditoria;
+using AutoTallerPro.Auditoria.Http;
+using AutoTallerPro.Ordenes.Infrastructure.Auditoria;
 using System.Text.Json.Serialization;
 using AutoTallerPro.AnulacionOrdenes.Application.Puertos;
 using AutoTallerPro.ConsultasOrdenes.Application.Consultas;
@@ -69,9 +72,11 @@ builder.Services.AddHostedService<ConsumidorResultadosHosted>();
 builder.Services.AddHostedService<DespachadorOutboxHosted>();
 builder.Services.AddHostedService<ReconciliadorHosted>();
 
+builder.Services.AddScoped<IAuditoriaOperaciones, AuditoriaOperaciones>();
 var app = builder.Build();
 app.UseExceptionHandler();
 app.UseAuthentication();
+app.UseAuditoriaOperaciones();
 app.UseAuthorization();
 app.MapGet("/salud", () => Results.Ok(new { estado = "OK" })).AllowAnonymous();
 app.MapGroup("/api/ordenes-trabajo").RequireAuthorization("PersonalAutorizado").MapearAltaOrden();

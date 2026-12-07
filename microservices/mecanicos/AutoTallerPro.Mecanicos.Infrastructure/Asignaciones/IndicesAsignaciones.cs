@@ -6,6 +6,15 @@ public static class IndicesAsignaciones
 {
     public static async Task AsegurarAsync(IMongoDatabase baseDatos, CancellationToken ct)
     {
+        await baseDatos.GetCollection<BsonDocument>("auditoria_operaciones").Indexes.CreateManyAsync(new[]
+        {
+            new CreateIndexModel<BsonDocument>(Builders<BsonDocument>.IndexKeys.Ascending("actorSujeto").Descending("inicio"),
+                new CreateIndexOptions { Name = "ix_operaciones_actor_fecha" }),
+            new CreateIndexModel<BsonDocument>(Builders<BsonDocument>.IndexKeys.Ascending("correlacionId"),
+                new CreateIndexOptions { Name = "ix_operaciones_correlacion" }),
+            new CreateIndexModel<BsonDocument>(Builders<BsonDocument>.IndexKeys.Ascending("resultado").Ascending("inicio"),
+                new CreateIndexOptions { Name = "ix_operaciones_estado_fecha" })
+        }, ct);
         await baseDatos.GetCollection<AsignacionMecanicoDocumento>("asignaciones_mecanico").Indexes.CreateManyAsync(new[]
         {
             new CreateIndexModel<AsignacionMecanicoDocumento>(Builders<AsignacionMecanicoDocumento>.IndexKeys.Ascending(x => x.OrdenId),

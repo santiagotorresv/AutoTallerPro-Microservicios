@@ -1,0 +1,4 @@
+flowchart LR
+ A["Recepcionista / Administrador"] -->|"Gestiona el taller"| T["AutoTaller Pro"]
+ T -->|"Autenticación OIDC"| K["Keycloak"]
+ T -->|"Invitaciones SMTP"| M["Mailpit, entorno académico"]

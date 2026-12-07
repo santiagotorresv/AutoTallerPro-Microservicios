@@ -16,7 +16,7 @@ siendo válidos.
 Para el entorno con Clientes/Vehículos en Neon y Mecánicos en Atlas, usa
 `node infra/levantar-entorno.cjs --nube`. Deben existir ambas conexiones en
 `.env` y estar preparados previamente los esquemas remotos (Clientes/Vehículos
-001 a 005 y Mecánicos). Este modo usa `docker-compose.nube.yml`, conserva
+001 a 006 y Mecánicos). Este modo usa `docker-compose.nube.yml`, conserva
 las bases locales y omite ejecutar los esquemas remotos en contenedores locales.
 Los esquemas de Usuarios, Servicios, Órdenes y Reportes se aplican normalmente.
 Incluye el archivo opcional `tmp/docker-local/compose.local.yml` cuando existe.

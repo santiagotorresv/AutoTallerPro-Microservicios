@@ -37,6 +37,15 @@ public sealed class GeneradorComprobanteQuestPdf(TimeProvider reloj) : IGenerado
                 {
                     columna.Item().Row(fila =>
                     {
+                        fila.ConstantItem(36).Height(36).Svg("""
+                            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+                              <rect width="48" height="48" rx="10" fill="#7c3aed"/>
+                              <g transform="translate(9 9) scale(1.25)" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-7.1 7.1a2.1 2.1 0 0 1-3-3l7.1-7.1a6 6 0 0 1 7.9-7.9z"/>
+                              </g>
+                            </svg>
+                            """);
+                        fila.ConstantItem(10);
                         fila.RelativeItem().Column(marca =>
                         {
                             marca.Item().Text("AUTOTALLER").FontSize(22).Bold().FontColor(Colors.Purple.Medium);

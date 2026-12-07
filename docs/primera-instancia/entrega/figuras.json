@@ -1,0 +1,70 @@
+[
+  {
+    "id": "c4-contexto",
+    "titulo": "C4 nivel 1 contexto"
+  },
+  {
+    "id": "c4-contenedores",
+    "titulo": "C4 nivel 2 contenedores"
+  },
+  {
+    "id": "c4-componentes",
+    "titulo": "C4 nivel 3 componentes del proceso principal"
+  },
+  {
+    "id": "c4-combinado",
+    "titulo": "Arquitectura combinada contexto contenedores y componentes"
+  },
+  {
+    "id": "saga",
+    "titulo": "Secuencia de confirmación y anulación"
+  },
+  {
+    "id": "patron-strategy",
+    "titulo": "Strategy aplicado al reporte R2"
+  },
+  {
+    "id": "patron-factory",
+    "titulo": "Factory Method de administración de usuarios"
+  },
+  {
+    "id": "patron-facade",
+    "titulo": "Facade de administración de usuarios"
+  },
+  {
+    "id": "patron-adapter",
+    "titulo": "Adapter de identidad y persistencia"
+  },
+  {
+    "id": "hexagonal",
+    "titulo": "Dirección de dependencias de la arquitectura"
+  },
+  {
+    "id": "db-clientes",
+    "titulo": "PostgreSQL Neon Clientes y Vehículos"
+  },
+  {
+    "id": "db-servicios",
+    "titulo": "MySQL catálogo y reservas de Servicios"
+  },
+  {
+    "id": "db-mecanicos",
+    "titulo": "MongoDB Atlas colecciones de Mecánicos"
+  },
+  {
+    "id": "db-ordenes",
+    "titulo": "PostgreSQL Órdenes y coordinación de Saga"
+  },
+  {
+    "id": "db-reportes",
+    "titulo": "MySQL comprobantes y auditoría de Reportes"
+  },
+  {
+    "id": "db-usuarios",
+    "titulo": "MySQL fichas y operaciones de Usuarios"
+  },
+  {
+    "id": "db-identidad",
+    "titulo": "Identidad externa administrada por Keycloak"
+  }
+]

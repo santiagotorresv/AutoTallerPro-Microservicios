@@ -1,5 +1,7 @@
 # Informe de entrega · AutoTaller Pro EC3 · Grupo 1
 
+> Esta guía describe la etapa EC3. Para el estado de Microservicios y Sagas de Primera Instancia, consultar la [entrega actual](../primera-instancia/entrega/README.md). Los alcances y conteos de la etapa inicial no representan la instalación actual.
+
 ## 1. Resumen ejecutivo
 
 Se implementaron los tres microservicios asignados, con cinco recursos CRUD: Clientes, Vehículos,

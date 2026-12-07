@@ -1,0 +1,54 @@
+{
+  "fecha": "2026-12-07T21:03:07.766Z",
+  "tipo": "Saga real mediante UI existente, seguida de anulación",
+  "antes": {
+    "cupos": 9,
+    "mecanicoLibre": true
+  },
+  "ordenId": "45506a0d-d088-418c-8e3b-15f842b09b96",
+  "resultado": "Aprobado",
+  "confirmada": {
+    "estado": "Confirmada",
+    "serviciosLiberados": false,
+    "mecanicoLiberado": false,
+    "actor": true,
+    "correlacion": "ede3e5b8-155b-44d2-b62e-f1f84f43666e"
+  },
+  "reserva": {
+    "estado": "Reservada",
+    "cantidad": 1,
+    "disponible": 8
+  },
+  "asignacion": {
+    "estado": "Asignada",
+    "actorAsignacion": true,
+    "actorLiberacion": false,
+    "auditoria": 1
+  },
+  "referencia": {
+    "validaciones": 1,
+    "identidad": true,
+    "resultado": "ReferenciaValidada"
+  },
+  "pdf": {
+    "estado": "Generado",
+    "bytes": 48498
+  },
+  "anulada": {
+    "estado": "Anulada",
+    "serviciosLiberados": true,
+    "mecanicoLiberado": true,
+    "actor": true,
+    "correlacion": "ede3e5b8-155b-44d2-b62e-f1f84f43666e"
+  },
+  "liberacion": {
+    "estado": "Liberada",
+    "actorAsignacion": true,
+    "actorLiberacion": true,
+    "auditoria": 3
+  },
+  "despues": {
+    "cupos": 9,
+    "mecanicoLibre": true
+  }
+}

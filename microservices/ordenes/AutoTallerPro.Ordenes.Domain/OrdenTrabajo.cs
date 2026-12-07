@@ -56,7 +56,7 @@ public sealed class OrdenTrabajo
 
     public static bool MecanicoIdValido(string? id) => id is not null && Regex.IsMatch(id, "^[a-fA-F0-9]{24}$");
 
-    // Alta: la orden nace Pendiente y la saga empieza reservando los servicios.
+    // La validación asíncrona de la referencia precede al consumo de recursos.
     public static Resultado<OrdenTrabajo> Crear(Guid solicitudId, Guid clienteId, string clienteNombre, Guid vehiculoId, string placa,
         string mecanicoId, string mecanicoNombre, IReadOnlyList<DetalleOrdenTrabajo> lineas, IdentidadAuditoria creador, DateTimeOffset fecha)
     {
@@ -71,7 +71,7 @@ public sealed class OrdenTrabajo
         if (lineas.Any(x => x.PrecioUnitario <= 0))
             return Resultado<OrdenTrabajo>.Fallo("orden.precio", "Todos los servicios deben tener un precio mayor a cero.");
         return Resultado<OrdenTrabajo>.Exito(new(Guid.NewGuid(), solicitudId, clienteId, clienteNombre.Trim(), vehiculoId, placa.Trim(),
-            mecanicoId.Trim().ToLowerInvariant(), mecanicoNombre.Trim(), lineas, EstadoOrden.Pendiente, PasoSaga.ReservarServicios,
+            mecanicoId.Trim().ToLowerInvariant(), mecanicoNombre.Trim(), lineas, EstadoOrden.Pendiente, PasoSaga.ValidarReferencia,
             null, Guid.NewGuid(), Guid.NewGuid(), false, false, solicitudId, creador, fecha, fecha, null, null, 0));
     }
 
@@ -107,16 +107,30 @@ public sealed class OrdenTrabajo
     // (duplicada, tardía o de otra reserva) y debe ignorarse sin cambiar la orden.
     public CambioSaga? Aplicar(ResultadoPaso paso)
     {
-        var referencia = paso.Participante == Participante.Servicios ? ReservaId : AsignacionId;
+        var referencia = paso.Participante switch
+        {
+            Participante.ClientesVehiculos => Id,
+            Participante.Servicios => ReservaId,
+            _ => AsignacionId
+        };
         if (paso.Referencia != referencia) return null;
 
         return (paso.Participante, paso.Operacion) switch
         {
+            (Participante.ClientesVehiculos, OperacionPaso.Validar) => ReferenciaValidada(paso),
             (Participante.Servicios, OperacionPaso.Reservar) => ServiciosReservados(paso),
             (Participante.Mecanicos, OperacionPaso.Asignar) => MecanicoAsignado(paso),
-            (_, OperacionPaso.Liberar) => RecursoLiberado(paso),
+            (Participante.Servicios or Participante.Mecanicos, OperacionPaso.Liberar) => RecursoLiberado(paso),
             _ => null
         };
+    }
+
+    private CambioSaga? ReferenciaValidada(ResultadoPaso paso)
+    {
+        if (Estado != EstadoOrden.Pendiente || Paso != PasoSaga.ValidarReferencia) return null;
+        return paso.Exitoso
+            ? Cambio(EstadoOrden.Pendiente, PasoSaga.ReservarServicios, [AccionSaga.ReservarServicios], "ReferenciaValidada")
+            : Cambio(EstadoOrden.Rechazada, PasoSaga.Finalizada, [], "ReferenciaRechazada", MotivoDe(paso));
     }
 
     private CambioSaga? ServiciosReservados(ResultadoPaso paso)
@@ -151,10 +165,11 @@ public sealed class OrdenTrabajo
     }
 
     // Timeout de la saga: si un participante no responde tras varios reintentos, se compensa lo que pudo aplicarse.
-    public CambioSaga? AgotarTiempo() => Estado == EstadoOrden.Pendiente
-        ? Cambio(EstadoOrden.Compensando, PasoSaga.LiberarRecursos, [AccionSaga.LiberarServicios, AccionSaga.LiberarMecanico],
-            "TiempoAgotado", "saga.tiempo_agotado")
-        : null;
+    public CambioSaga? AgotarTiempo() => Estado != EstadoOrden.Pendiente ? null
+        : Paso == PasoSaga.ValidarReferencia
+            ? Cambio(EstadoOrden.Rechazada, PasoSaga.Finalizada, [], "TiempoAgotado", "saga.tiempo_agotado")
+            : Cambio(EstadoOrden.Compensando, PasoSaga.LiberarRecursos, [AccionSaga.LiberarServicios, AccionSaga.LiberarMecanico],
+                "TiempoAgotado", "saga.tiempo_agotado");
 
     private CambioSaga Cambio(EstadoOrden estado, PasoSaga paso, IReadOnlyList<AccionSaga> acciones, string resultado, string? motivo = null)
         => new(estado, paso, ServiciosLiberados, MecanicoLiberado, acciones, resultado, motivo ?? Motivo);

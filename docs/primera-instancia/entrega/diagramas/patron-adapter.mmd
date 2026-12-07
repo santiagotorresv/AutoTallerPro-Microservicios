@@ -1,0 +1,13 @@
+classDiagram
+ class AdministracionUsuariosFacade
+ class IIdentidadesKeycloak { <<interface>> }
+ class KeycloakIdentidadesCliente
+ class KeycloakAdminREST
+ AdministracionUsuariosFacade --> IIdentidadesKeycloak
+ IIdentidadesKeycloak <|.. KeycloakIdentidadesCliente
+ KeycloakIdentidadesCliente --> KeycloakAdminREST : HTTP
+ class IAuditoriaOperaciones { <<interface>> }
+ class AuditoriaOperacionesMiddleware
+ class AuditoriaOperaciones
+ AuditoriaOperacionesMiddleware --> IAuditoriaOperaciones
+ IAuditoriaOperaciones <|.. AuditoriaOperaciones

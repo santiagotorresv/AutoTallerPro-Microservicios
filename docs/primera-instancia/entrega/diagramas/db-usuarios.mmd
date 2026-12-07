@@ -1,0 +1,10 @@
+erDiagram
+ FichasAdministrativas |o--o| AltasUsuarios : provisiona
+ FichasAdministrativas ||--o{ OperacionesUsuarios : administra
+ FichasAdministrativas ||--o| ControlInvitacionesUsuarios : limita
+ FichasAdministrativas { int Id PK string KeycloakEmisor string KeycloakSujeto datetime FechaCreacionUtc }
+ AltasUsuarios { string Id PK int FichaId FK string Clave int Estado }
+ OperacionesUsuarios { string Id PK int FichaId FK string Emisor string ActorSujeto int Estado string Huella }
+ ControlInvitacionesUsuarios { int FichaId PK,FK string ReservadoPor int Estado }
+ AuditoriaAdministrativa { long Id PK string ActorSujeto string Accion string ObjetivoId string Resultado }
+ auditoria_operaciones { string id PK string actor_sujeto string metodo string ruta string resultado }

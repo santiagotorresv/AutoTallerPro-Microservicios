@@ -1,10 +1,28 @@
-# AutoTaller Pro — EC3 Microservicios
+# AutoTaller Pro Microservicios y Sagas
 
-Solución .NET 10 con 19 proyectos: cuatro microservicios independientes con
-cuatro capas cada uno, un Gateway, una biblioteca de contratos vacía y el
-Frontend Razor Pages. Incluye la base visual, Inicio, Privacy, Error y la interfaz
-de administración de Usuarios sin conexión al backend y con sus operaciones
-desactivadas.
+Aplicación .NET 10 con seis microservicios de negocio, Frontend Razor Pages,
+Gateway YARP, autenticación Keycloak y coordinación por RabbitMQ. El proceso
+principal registra y anula órdenes de trabajo con validación de cliente/vehículo,
+reserva de servicios, asignación de mecánico y comprobante PDF automático.
+
+La [entrega de Primera Instancia](docs/primera-instancia/entrega/README.md) reúne
+el informe Word/PDF, los diagramas, las evidencias y la guía de defensa.
+La [guía de infraestructura](infra/README.md) contiene el arranque y el
+[detalle de Órdenes](docs/primera-instancia/p6/README.md) explica la Saga.
+
+| Microservicio | Persistencia de esta instalación |
+| --- | --- |
+| Clientes/Vehículos | PostgreSQL en Neon |
+| Servicios | MySQL |
+| Mecánicos | MongoDB Atlas |
+| Usuarios | MySQL, identidad externa en Keycloak |
+| Órdenes | PostgreSQL propio |
+| Reportes | MySQL propio, QuestPDF |
+
+El modo local alternativo conserva contenedores para PostgreSQL de Clientes y
+MongoDB de Mecánicos; pueden estar detenidos cuando se usa `--nube`.
+Los secretos permanecen en `.env`, fuera de Git. La aplicación se abre en
+`http://127.0.0.1:5105`; RabbitMQ en `http://localhost:15672`.
 
 ## Estructura
 
@@ -14,13 +32,13 @@ Cada nombre de proyecto del árbol corresponde a una carpeta con su archivo
 ```text
 AutoTallerPro-Microservicios/
 ├── AutoTallerPro.sln
-├── docker-compose.yml                  # 6 aplicaciones y 7 servicios de infraestructura
+├── docker-compose.yml                  # aplicaciones, mensajería y bases; variante nube disponible
 ├── .env.example
 ├── Directory.Build.props
 ├── global.json
 ├── frontend-app/
 │   ├── AutoTallerPro.Frontend.csproj
-│   ├── Pages/                           # Inicio, Privacy, Error, Usuarios y layout
+│   ├── Pages/                           # Catálogos, órdenes, reportes, usuarios y layout
 │   └── wwwroot/                         # Recursos visuales locales
 ├── gateway/
 │   └── AutoTallerPro.Gateway/
@@ -40,16 +58,20 @@ AutoTallerPro-Microservicios/
 │   │   ├── AutoTallerPro.Mecanicos.Application/
 │   │   ├── AutoTallerPro.Mecanicos.Domain/
 │   │   └── AutoTallerPro.Mecanicos.Infrastructure/
+│   ├── ordenes/                         # Orden, detalle y orquestador Saga
+│   ├── reportes/                        # R1 PDF, R2 y R3
 │   └── usuarios/
 │       ├── AutoTallerPro.Usuarios.Api/
 │       ├── AutoTallerPro.Usuarios.Application/
 │       ├── AutoTallerPro.Usuarios.Domain/
 │       └── AutoTallerPro.Usuarios.Infrastructure/
 ├── shared/
+│   ├── Auditoria/                       # Contratos técnicos sin drivers
+│   ├── Auditoria.Http/                  # Adaptador HTTP de auditoría
 │   └── Contracts/
 │       └── AutoTallerPro.Contracts.csproj
 ├── infra/                                # Guía de Docker e inicialización de MongoDB
-├── tests/                                # Reservado
+├── tests/                                # Pruebas de dominio, HTTP, arquitectura e integración
 └── docs/
     └── arquitectura.md
 ```
@@ -84,7 +106,7 @@ El script se puede repetir y conserva lo que ya existe. Hace estos pasos:
 2. Compila y levanta los contenedores.
 3. Importa el realm de Keycloak si no existe.
 4. Configura la cuenta técnica de Usuarios, el tema y los secretos de los clientes.
-5. Crea las tablas y colecciones de los cuatro microservicios, sin datos de ejemplo.
+5. Crea las tablas y colecciones de los seis microservicios, sin datos de ejemplo.
 6. La primera vez, crea el administrador inicial.
 
 Para una demostración, `node infra/levantar-entorno.cjs --datos-demo` agrega
@@ -158,8 +180,9 @@ locales. En Compose usa el nombre DNS de cada servicio. Las API exponen salud
 HTTP y reciben su configuración de base de datos al iniciar el contenedor.
 La implementación de la persistencia y la autenticación queda para otras etapas.
 
-Las responsabilidades, referencias y decisiones pendientes están en
-[docs/arquitectura.md](docs/arquitectura.md).
+La arquitectura y las evidencias actuales están en
+[la entrega de Primera Instancia](docs/primera-instancia/entrega/README.md).
+[docs/arquitectura.md](docs/arquitectura.md) conserva el diseño inicial de EC3.
 El alcance visual y el arranque del Frontend están en
 [frontend-app/README.md](frontend-app/README.md).
 

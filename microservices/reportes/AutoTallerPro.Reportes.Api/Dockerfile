@@ -1,6 +1,8 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY Directory.Build.props global.json ./
+COPY shared/Auditoria/ shared/Auditoria/
+COPY shared/Auditoria.Http/ shared/Auditoria.Http/
 COPY integraciones/consultas-ordenes/ integraciones/consultas-ordenes/
 COPY microservices/reportes/ microservices/reportes/
 RUN dotnet publish microservices/reportes/AutoTallerPro.Reportes.Api/AutoTallerPro.Reportes.Api.csproj -c Release -o /out -p:UseAppHost=false

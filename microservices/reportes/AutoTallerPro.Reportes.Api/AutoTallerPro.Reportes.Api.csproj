@@ -8,4 +8,5 @@
     <ProjectReference Include="../../../integraciones/consultas-ordenes/AutoTallerPro.ConsultasOrdenes.Application/AutoTallerPro.ConsultasOrdenes.Application.csproj" />
     <ProjectReference Include="../../../integraciones/consultas-ordenes/AutoTallerPro.ConsultasOrdenes.Infrastructure/AutoTallerPro.ConsultasOrdenes.Infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup><ProjectReference Include="../../../shared/Auditoria.Http/AutoTallerPro.Auditoria.Http.csproj" /></ItemGroup>
 </Project>

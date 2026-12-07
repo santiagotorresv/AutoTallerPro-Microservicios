@@ -39,6 +39,7 @@ public sealed class ConsumidorResultadosHosted(IOptions<OpcionesMensajeria> opci
                 await canal.QueueDeclareAsync(configuracion.Cola, durable: true, exclusive: false, autoDelete: false, cancellationToken: stoppingToken);
                 await canal.QueueBindAsync(configuracion.Cola, configuracion.Exchange, configuracion.RoutingKeyServicios, cancellationToken: stoppingToken);
                 await canal.QueueBindAsync(configuracion.Cola, configuracion.Exchange, configuracion.RoutingKeyMecanicos, cancellationToken: stoppingToken);
+                await canal.QueueBindAsync(configuracion.Cola, configuracion.Exchange, configuracion.RoutingKeyClientesVehiculos, cancellationToken: stoppingToken);
                 await canal.BasicQosAsync(0, 1, false, stoppingToken);
                 var consumidor = new AsyncEventingBasicConsumer(canal);
                 consumidor.ReceivedAsync += (_, entrega) => ProcesarAsync(canal, entrega, stoppingToken);
@@ -88,15 +89,24 @@ public sealed class ConsumidorResultadosHosted(IOptions<OpcionesMensajeria> opci
         try { evento = JsonSerializer.Deserialize<EventoParticipante>(entrega.Body.Span, Json); }
         catch (JsonException) { return null; }
         if (evento?.Contexto is null || evento.Resultado is null || evento.EventoId == Guid.Empty || evento.Contexto.OrdenId == Guid.Empty
+            || evento.Version != 1 || evento.Contexto.CorrelationId == Guid.Empty
             || !Enum.TryParse<OperacionPaso>(evento.Operacion, out var operacion))
             return null;
 
         Participante participante;
         if (entrega.RoutingKey.StartsWith("evt.servicios.", StringComparison.Ordinal)) participante = Participante.Servicios;
         else if (entrega.RoutingKey.StartsWith("evt.mecanicos.", StringComparison.Ordinal)) participante = Participante.Mecanicos;
+        else if (entrega.RoutingKey.StartsWith("evt.clientes-vehiculos.", StringComparison.Ordinal)
+            && operacion == OperacionPaso.Validar && evento.Contexto.ValidacionId == evento.Contexto.OrdenId)
+            participante = Participante.ClientesVehiculos;
         else return null;
 
-        var referencia = participante == Participante.Servicios ? evento.Contexto.ReservaId : evento.Contexto.AsignacionId;
+        var referencia = participante switch
+        {
+            Participante.ClientesVehiculos => evento.Contexto.ValidacionId,
+            Participante.Servicios => evento.Contexto.ReservaId,
+            _ => evento.Contexto.AsignacionId
+        };
         var paso = new ResultadoPaso(participante, operacion, referencia, evento.Resultado.EsExitoso,
             evento.Resultado.Error?.Codigo, evento.Resultado.Error?.Mensaje);
         return (evento.EventoId, evento.Contexto.OrdenId, evento.Contexto.CorrelationId, paso);
@@ -104,6 +114,6 @@ public sealed class ConsumidorResultadosHosted(IOptions<OpcionesMensajeria> opci
 
     private sealed record ErrorEvento(string? Codigo, string? Mensaje);
     private sealed record RespuestaEvento(bool EsExitoso, ErrorEvento? Error);
-    private sealed record ContextoEvento(Guid OrdenId, Guid ReservaId, Guid AsignacionId, Guid CorrelationId);
-    private sealed record EventoParticipante(Guid EventoId, string? Operacion, ContextoEvento? Contexto, RespuestaEvento? Resultado);
+    private sealed record ContextoEvento(Guid OrdenId, Guid ReservaId, Guid AsignacionId, Guid CorrelationId, Guid ValidacionId = default);
+    private sealed record EventoParticipante(Guid EventoId, string? Operacion, ContextoEvento? Contexto, RespuestaEvento? Resultado, int Version = 1);
 }

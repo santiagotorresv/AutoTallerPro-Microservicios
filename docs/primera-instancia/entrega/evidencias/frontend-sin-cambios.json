@@ -1,0 +1,5 @@
+{
+  "sinCambios": true,
+  "archivosComparados": 226,
+  "metodo": "SHA256 antes y después de archivos fuente, excluyendo bin/obj/node_modules"
+}

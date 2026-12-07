@@ -36,7 +36,9 @@ public sealed class OrdenesSagaTests
         Assert.Equal(EstadoOrden.Pendiente, alta.Estado);
         var orden = p.Repositorio.Ordenes[alta.OrdenId];
         Assert.Equal(250m, orden.Total);
-        Assert.Equal(FabricaMensajes.ReservarServicios, Assert.Single(p.Repositorio.Outbox).RoutingKey);
+        Assert.Equal(FabricaMensajes.ValidarClienteVehiculo, Assert.Single(p.Repositorio.Outbox).RoutingKey);
+        Assert.Equal("ReferenciaValidada", await p.ValidarReferenciaAsync(orden));
+        Assert.Equal(FabricaMensajes.ReservarServicios, p.Repositorio.Outbox[^1].RoutingKey);
 
         Assert.Equal("ServiciosReservados", await p.ResponderAsync(orden, Participante.Servicios, OperacionPaso.Reservar, true));
         Assert.Equal(FabricaMensajes.AsignarMecanico, p.Repositorio.Outbox[^1].RoutingKey);
@@ -57,11 +59,13 @@ public sealed class OrdenesSagaTests
     {
         var p = new Prueba();
         var orden = p.Repositorio.Ordenes[(await p.CrearAsync()).OrdenId];
+        await p.ValidarReferenciaAsync(orden);
         Assert.Equal("ServiciosRechazados", await p.ResponderAsync(orden, Participante.Servicios, OperacionPaso.Reservar, false, "reserva.sin_cupo"));
         var final = p.Repositorio.Ordenes[orden.Id];
         Assert.Equal(EstadoOrden.Rechazada, final.Estado);
         Assert.Equal("reserva.sin_cupo", final.Motivo);
-        Assert.Single(p.Repositorio.Outbox);
+        Assert.Equal(2, p.Repositorio.Outbox.Count);
+        Assert.DoesNotContain(p.Repositorio.Outbox, x => x.RoutingKey.StartsWith("cmp.", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -69,6 +73,7 @@ public sealed class OrdenesSagaTests
     {
         var p = new Prueba();
         var orden = p.Repositorio.Ordenes[(await p.CrearAsync()).OrdenId];
+        await p.ValidarReferenciaAsync(orden);
         await p.ResponderAsync(orden, Participante.Servicios, OperacionPaso.Reservar, true);
         Assert.Equal("MecanicoRechazado", await p.ResponderAsync(orden, Participante.Mecanicos, OperacionPaso.Asignar, false, "mecanico.ocupado"));
         Assert.Equal(EstadoOrden.Compensando, p.Repositorio.Ordenes[orden.Id].Estado);
@@ -87,6 +92,7 @@ public sealed class OrdenesSagaTests
     {
         var p = new Prueba();
         var orden = p.Repositorio.Ordenes[(await p.CrearAsync()).OrdenId];
+        await p.ValidarReferenciaAsync(orden);
         var evento = Guid.NewGuid();
         var reservado = new ResultadoPaso(Participante.Servicios, OperacionPaso.Reservar, orden.ReservaId, true);
         Assert.Equal("ServiciosReservados", await p.Orquestador.ProcesarAsync(evento, orden.Id, orden.CorrelationId, reservado, default));
@@ -95,7 +101,7 @@ public sealed class OrdenesSagaTests
         var otraReserva = reservado with { Referencia = Guid.NewGuid() };
         Assert.Equal("Ignorado", await p.Orquestador.ProcesarAsync(Guid.NewGuid(), orden.Id, orden.CorrelationId, otraReserva, default));
         Assert.Equal("OrdenAusente", await p.Orquestador.ProcesarAsync(Guid.NewGuid(), Guid.NewGuid(), orden.CorrelationId, reservado, default));
-        Assert.Equal(2, p.Repositorio.Outbox.Count);
+        Assert.Equal(3, p.Repositorio.Outbox.Count);
     }
 
     [Fact]
@@ -103,6 +109,7 @@ public sealed class OrdenesSagaTests
     {
         var p = new Prueba();
         var orden = p.Repositorio.Ordenes[(await p.CrearAsync()).OrdenId];
+        await p.ValidarReferenciaAsync(orden);
         await p.ResponderAsync(orden, Participante.Servicios, OperacionPaso.Reservar, true);
         await p.ResponderAsync(orden, Participante.Mecanicos, OperacionPaso.Asignar, true);
         var confirmada = p.Repositorio.Ordenes[orden.Id];
@@ -154,10 +161,11 @@ public sealed class OrdenesSagaTests
     {
         var p = new Prueba();
         var orden = p.Repositorio.Ordenes[(await p.CrearAsync()).OrdenId];
+        await p.ValidarReferenciaAsync(orden);
         p.Reloj.Avanzar(TimeSpan.FromMinutes(2));
         Assert.Equal(1, await p.Reconciliador.RevisarAsync(default));
         Assert.Equal(2, p.Repositorio.Outbox.Count(x => x.RoutingKey == FabricaMensajes.ReservarServicios));
-        Assert.NotEqual(p.Repositorio.Outbox[0].MessageId, p.Repositorio.Outbox[1].MessageId);
+        Assert.Equal(2, p.Repositorio.Outbox.Where(x => x.RoutingKey == FabricaMensajes.ReservarServicios).Select(x => x.MessageId).Distinct().Count());
 
         p.Repositorio.Ordenes[orden.Id] = Copiar(orden, EstadoOrden.Pendiente, PasoSaga.ReservarServicios, ReconciliadorSaga.MaximoReintentos);
         await p.Reconciliador.RevisarAsync(default);
@@ -214,6 +222,50 @@ public sealed class OrdenesSagaTests
 
     private static SolicitudAltaOrden Solicitud() => new(ClienteId, VehiculoId, MecanicoId, [new(ServicioA, 2), new(ServicioB, 1)]);
 
+    [Fact]
+    public async Task NoReservaHastaValidarYRechazoDeReferenciaNoCompensa()
+    {
+        var p = new Prueba();
+        var orden = p.Repositorio.Ordenes[(await p.CrearAsync()).OrdenId];
+        Assert.Equal(PasoSaga.ValidarReferencia, orden.Paso);
+        Assert.Equal("Ignorado", await p.Orquestador.ProcesarAsync(Guid.NewGuid(), orden.Id, Guid.NewGuid(),
+            new(Participante.ClientesVehiculos, OperacionPaso.Validar, orden.Id, true), default));
+        Assert.Equal("Ignorado", await p.ResponderAsync(orden, Participante.Servicios, OperacionPaso.Reservar, true));
+        Assert.Single(p.Repositorio.Outbox);
+        Assert.Equal("ReferenciaRechazada", await p.ResponderAsync(orden, Participante.ClientesVehiculos,
+            OperacionPaso.Validar, false, "referencia.propietario"));
+        Assert.Equal(EstadoOrden.Rechazada, p.Repositorio.Ordenes[orden.Id].Estado);
+        Assert.Equal("Ignorado", await p.ValidarReferenciaAsync(orden));
+        Assert.Single(p.Repositorio.Outbox);
+    }
+
+    [Fact]
+    public async Task ValidacionDuplicadaNoReservaDosVecesYAnulacionNoLiberaClientes()
+    {
+        var p = new Prueba();
+        var orden = p.Repositorio.Ordenes[(await p.CrearAsync()).OrdenId];
+        await p.ValidarReferenciaAsync(orden);
+        Assert.Equal("Ignorado", await p.ValidarReferenciaAsync(orden));
+        Assert.Single(p.Repositorio.Outbox, x => x.RoutingKey == FabricaMensajes.ReservarServicios);
+        var anulando = Copiar(orden, EstadoOrden.Anulando, PasoSaga.LiberarRecursos);
+        Assert.Null(anulando.Aplicar(new(Participante.ClientesVehiculos, OperacionPaso.Liberar, orden.Id, true)));
+    }
+
+    [Fact]
+    public async Task TimeoutDeReferenciaReintentaYLuegoRechazaSinConsumirRecursos()
+    {
+        var p = new Prueba();
+        var orden = p.Repositorio.Ordenes[(await p.CrearAsync()).OrdenId];
+        p.Reloj.Avanzar(TimeSpan.FromMinutes(2));
+        await p.Reconciliador.RevisarAsync(default);
+        Assert.Equal(2, p.Repositorio.Outbox.Count);
+        Assert.All(p.Repositorio.Outbox, x => Assert.Equal(FabricaMensajes.ValidarClienteVehiculo, x.RoutingKey));
+        p.Repositorio.Ordenes[orden.Id] = Copiar(orden, EstadoOrden.Pendiente, PasoSaga.ValidarReferencia, ReconciliadorSaga.MaximoReintentos);
+        await p.Reconciliador.RevisarAsync(default);
+        Assert.Equal(EstadoOrden.Rechazada, p.Repositorio.Ordenes[orden.Id].Estado);
+        Assert.Equal(2, p.Repositorio.Outbox.Count);
+    }
+
     private static OrdenTrabajo Copiar(OrdenTrabajo o, EstadoOrden estado, PasoSaga paso, int reintentos = 0)
         => OrdenTrabajo.Restaurar(o.Id, o.SolicitudId, o.ClienteId, o.ClienteNombre, o.VehiculoId, o.Placa, o.MecanicoId, o.MecanicoNombre,
             o.Lineas, estado, paso, o.Motivo, o.ReservaId, o.AsignacionId, false, false, o.CorrelationId, o.Creador, o.FechaCreacion,
@@ -239,9 +291,13 @@ public sealed class OrdenesSagaTests
 
         public async Task<RespuestaAltaOrden> CrearAsync() => (await Alta.CrearAsync(Solicitud(), Actor, Guid.NewGuid(), default)).Valor;
 
+        public Task<string> ValidarReferenciaAsync(OrdenTrabajo orden)
+            => ResponderAsync(orden, Participante.ClientesVehiculos, OperacionPaso.Validar, true);
+
         public Task<string> ResponderAsync(OrdenTrabajo orden, Participante participante, OperacionPaso operacion, bool exitoso, string? codigo = null)
             => Orquestador.ProcesarAsync(Guid.NewGuid(), orden.Id, orden.CorrelationId, new(participante, operacion,
-                participante == Participante.Servicios ? orden.ReservaId : orden.AsignacionId, exitoso, codigo), default);
+                participante == Participante.ClientesVehiculos ? orden.Id
+                    : participante == Participante.Servicios ? orden.ReservaId : orden.AsignacionId, exitoso, codigo), default);
     }
 
     private sealed class RelojPrueba : TimeProvider

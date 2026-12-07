@@ -22,6 +22,8 @@ public sealed class GenerarComprobanteServicio(
         }
 
         var inbox = await inboxEventos.RegistrarAsync(evento.MessageId, evento.Huella, evento.OrdenId, ct);
+        if (inbox == ResultadoInbox.Ocupado)
+            throw new InvalidOperationException("La confirmación sigue pendiente de procesamiento; debe reintentarse.");
         if (inbox == ResultadoInbox.Conflicto)
         {
             await AuditarAsync(evento, "mensaje.reutilizado", "inbox.conflicto", ct);
@@ -34,18 +36,18 @@ public sealed class GenerarComprobanteServicio(
             return;
         }
 
-        var existente = await comprobantes.ObtenerAsync(evento.OrdenId, ct);
-        if (existente is { Estado: EstadoComprobante.Generado, Pdf: { Length: > 0 } })
-        {
-            await inboxEventos.MarcarProcesadoAsync(evento.MessageId, ct);
-            await AuditarAsync(evento, "reutilizado", "r1.inmutable", ct);
-            return;
-        }
-
-        await comprobantes.GuardarPendienteAsync(evento.OrdenId, evento.Actor, evento.CorrelationId, ct);
-
         try
         {
+            var existente = await comprobantes.ObtenerAsync(evento.OrdenId, ct);
+            if (existente is { Estado: EstadoComprobante.Generado, Pdf: { Length: > 0 } })
+            {
+                await inboxEventos.MarcarProcesadoAsync(evento.MessageId, ct);
+                await AuditarAsync(evento, "reutilizado", "r1.inmutable", ct);
+                return;
+            }
+
+            await comprobantes.GuardarPendienteAsync(evento.OrdenId, evento.Actor, evento.CorrelationId, ct);
+
             var pdf = generador.Generar(evento.Comprobante());
             var comprobante = new ComprobanteOrden(
                 evento.OrdenId,
@@ -63,9 +65,16 @@ public sealed class GenerarComprobanteServicio(
         }
         catch (Exception ex)
         {
-            await comprobantes.MarcarFallidoAsync(evento.OrdenId, ex.Message, ct);
-            await inboxEventos.MarcarFallidoAsync(evento.MessageId, ex.Message, ct);
-            await AuditarAsync(evento, "fallido", "r1.generacion", ct);
+            using var recuperacion = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            try
+            {
+                await comprobantes.MarcarFallidoAsync(evento.OrdenId, ex.GetType().Name, recuperacion.Token);
+            }
+            finally
+            {
+                await inboxEventos.MarcarFallidoAsync(evento.MessageId, ex.GetType().Name, recuperacion.Token);
+            }
+            await AuditarAsync(evento, "fallido", "r1.generacion", recuperacion.Token);
             throw;
         }
     }

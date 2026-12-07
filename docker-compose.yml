@@ -226,8 +226,15 @@ services:
       Database__Name: ${POSTGRES_CLIENTES_DB:?Define POSTGRES_CLIENTES_DB}
       Database__User: ${POSTGRES_CLIENTES_USER:?Define POSTGRES_CLIENTES_USER}
       Database__Password: ${POSTGRES_CLIENTES_PASSWORD:?Define POSTGRES_CLIENTES_PASSWORD}
+      Mensajeria__Habilitada: "true"
+      Mensajeria__Host: rabbitmq
+      Mensajeria__Usuario: ${RABBITMQ_USER:?Define RABBITMQ_USER}
+      Mensajeria__Contrasena: ${RABBITMQ_PASSWORD:?Define RABBITMQ_PASSWORD}
     ports:
       - "127.0.0.1:5101:8080"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
 
   ms-servicios:
     build:

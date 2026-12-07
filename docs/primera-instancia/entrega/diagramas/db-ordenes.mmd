@@ -1,0 +1,8 @@
+erDiagram
+ ordenes_trabajo ||--|{ detalle_orden_trabajo : contiene
+ ordenes_trabajo { uuid id PK uuid solicitud_id string estado string paso uuid cliente_id uuid vehiculo_id string mecanico_id uuid reserva_id UK uuid asignacion_id UK decimal total uuid correlation_id }
+ detalle_orden_trabajo { uuid id PK uuid orden_id FK uuid servicio_id int cantidad decimal precio_unitario decimal importe }
+ outbox_ordenes { long id PK uuid message_id UK uuid orden_id string routing_key string cuerpo datetime fecha_publicacion }
+ mensajes_recibidos { uuid evento_id PK uuid orden_id string resultado datetime fecha }
+ auditoria_orden { long id PK uuid entidad_id string actor_sujeto string operacion string resultado string correlation_id }
+ auditoria_operaciones { string id PK string actor_sujeto string metodo string ruta string resultado }
