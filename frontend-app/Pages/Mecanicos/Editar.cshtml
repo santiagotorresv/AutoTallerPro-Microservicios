@@ -9,8 +9,8 @@
     <link rel="stylesheet" href="~/css/grupo-uno.css" asp-append-version="true" />
 }
 
-<div class="dashboard grupo-uno-page mecanicos-page">
-    <div class="dashboard-header"><div><h1>@ViewData["Title"]</h1><p>Actualiza la información del registro seleccionado.</p></div><a asp-page="./Index" class="services-btn services-btn-secondary">Volver</a></div>
+<div class="dashboard mecanicos-page">
+    <div class="dashboard-header"><div><h1>@ViewData["Title"]</h1><p>Actualiza la información del registro seleccionado.</p></div><a asp-page="./Index" class="mecanicos-btn mecanicos-btn-secondary">Volver</a></div>
     <partial name="_Formulario" model="Model" />
 </div>
-@section Scripts { <partial name="_ScriptsGrupoUno" /> }
+@section Scripts { <partial name="_ScriptsGrupoUno" /><script src="~/js/mecanicos.js" asp-append-version="true"></script> }

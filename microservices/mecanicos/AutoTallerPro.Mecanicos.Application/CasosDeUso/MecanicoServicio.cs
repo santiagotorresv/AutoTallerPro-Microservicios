@@ -9,7 +9,7 @@ public sealed class MecanicoServicio(IMecanicoRepositorio repositorio)
     {
         var registros = await repositorio.ListarAsync(ct);
         var filtrados = registros.Where(x => string.IsNullOrWhiteSpace(buscar) ||
-            $"{x.Nombres} {x.Apellidos} {x.Documento} {x.Especialidad}".Contains(buscar.Trim(), StringComparison.OrdinalIgnoreCase));
+            $"{x.Nombres} {x.Apellidos} {x.Documento} {x.Especialidad} {x.Telefono}".Contains(buscar.Trim(), StringComparison.OrdinalIgnoreCase));
         Func<Mecanico, IComparable> clave = ordenar?.ToLowerInvariant() switch
         {
             "documento" => x => x.Documento, "especialidad" => x => x.Especialidad,
@@ -36,7 +36,9 @@ public sealed class MecanicoServicio(IMecanicoRepositorio repositorio)
         }
         var resultado = Mecanico.Crear(id ?? Convert.ToHexString(RandomNumberGenerator.GetBytes(12)).ToLowerInvariant(),
             datos.Nombres, datos.Apellidos, datos.Documento, datos.Telefono, datos.Correo, datos.Especialidad, datos.Activo, anterior?.FechaRegistro, usuarioRegistro: anterior?.UsuarioRegistro, usuarioActualizacion: anterior?.UsuarioActualizacion,
-            actorRegistro: anterior is null ? actor : anterior.ActorRegistro, actorActualizacion: actor ?? anterior?.ActorActualizacion);
+            actorRegistro: anterior is null ? actor : anterior.ActorRegistro, actorActualizacion: actor ?? anterior?.ActorActualizacion,
+            primerApellido: datos.PrimerApellido ?? anterior?.PrimerApellido, segundoApellido: datos.SegundoApellido ?? anterior?.SegundoApellido,
+            genero: datos.Genero ?? anterior?.Genero);
         if (!resultado.EsExitoso) return resultado;
         if (await repositorio.ExisteIdentificadorAsync(resultado.Valor.Documento, resultado.Valor.Id, ct))
             return Resultado<Mecanico>.Fallo("mecanico.duplicado", "Ya existe un mecánico con ese documento.", TipoError.Conflicto);

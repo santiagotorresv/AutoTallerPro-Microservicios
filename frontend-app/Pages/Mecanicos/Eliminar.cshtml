@@ -6,19 +6,19 @@
     <link rel="stylesheet" href="~/css/grupo-uno.css" asp-append-version="true" />
 }
 
-<div class="dashboard grupo-uno-page mecanicos-page">
-    <div class="dashboard-header"><div><h1>Eliminar mecánico</h1><p>Confirma el registro antes de eliminarlo.</p></div><a asp-page="./Index" class="services-btn services-btn-secondary">Volver</a></div>
-    <section class="service-form-card" data-crud-content>
-        <div class="service-form-header"><div><h2>Eliminar mecánico</h2><p>Revisa los datos del registro seleccionado.</p></div></div>
-        <form method="post" asp-page="./Eliminar" asp-route-id="@ViewContext.RouteData.Values["id"]" class="service-form" data-crud-form>
+<div class="dashboard mecanicos-page">
+    <div class="dashboard-header"><div><h1>Eliminar mecánico</h1><p>Confirma el registro antes de eliminarlo.</p></div><a asp-page="./Index" class="mecanicos-btn mecanicos-btn-secondary">Volver</a></div>
+    <section class="mecanicos-panel" data-crud-content>
+        <div class="mecanicos-dialog-header"><div><h2>Eliminar mecánico</h2><p>Revisa los datos del registro seleccionado.</p></div></div>
+        <form method="post" asp-page="./Eliminar" asp-route-id="@ViewContext.RouteData.Values["id"]" class="mecanicos-form" data-crud-form>
             @if (Model.Error is not null) { <div class="grupo-alert grupo-alert-error" role="alert">@Model.Error</div> }
             @if (Model.Registro is not null)
             {
                 <div class="service-delete-warning"><strong>¿Confirmas que deseas eliminar este mecánico?</strong><span>Esta operación no se puede deshacer.</span></div>
                 <div class="service-delete-details"><div class="service-delete-item"><span>Registro seleccionado</span><strong>@(Model.Registro.Nombres + " " + Model.Registro.Apellidos)</strong></div><div class="service-delete-item"><span>Estado</span><strong>@(Model.Registro.Activo ? "Activo" : "Inactivo")</strong></div></div>
-                <div class="service-form-actions"><a asp-page="./Index" class="services-btn services-btn-secondary" data-crud-cancel>Cancelar</a><button type="submit" class="services-btn services-btn-danger">Confirmar eliminación</button></div>
+                <div class="mecanicos-form-actions"><a asp-page="./Index" class="mecanicos-btn mecanicos-btn-secondary" data-crud-cancel>Cancelar</a><button type="submit" class="mecanicos-btn mecanicos-btn-danger">Confirmar eliminación</button></div>
             }
-            else { <a asp-page="./Index" class="services-btn services-btn-secondary" data-crud-cancel>Volver al listado</a> }
+            else { <a asp-page="./Index" class="mecanicos-btn mecanicos-btn-secondary" data-crud-cancel>Volver al listado</a> }
         </form>
     </section>
 </div>

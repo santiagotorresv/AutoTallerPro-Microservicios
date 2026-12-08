@@ -1,80 +1,274 @@
 @page
 @model AutoTallerPro.Frontend.Pages.Mecanicos.IndexModel
-@{ ViewData["Title"] = "Gestión de Mecánicos"; }
-@section Styles {
-    <link rel="stylesheet" href="~/css/mecanicos.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/grupo-uno.css" asp-append-version="true" />
+@using AutoTallerPro.Frontend.Pages.Shared
+
+@{
+    ViewData["Title"] = "Gestión de Mecánicos";
 }
 
-<div class="dashboard grupo-uno-page mecanicos-page">
-    <div class="dashboard-header">
-        <div><h1>Gestión de Mecánicos</h1><p>Administra el personal técnico registrado en el taller.</p></div>
-        <div class="services-actions">
+@section Styles {
+    <link rel="stylesheet" href="~/css/mecanicos.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/autocompletado.css" asp-append-version="true" />
+}
 
-            <a asp-page="./Crear" class="services-btn services-btn-primary" data-crud-modal>＋ Nuevo mecánico</a>
+<div class="dashboard mecanicos-page">
+    <div class="dashboard-header mecanicos-header">
+        <div>
+            <h1>Gestión de Mecánicos</h1>
+            <p>Administra el personal técnico registrado en el taller.</p>
         </div>
-    </div>
-    @if (TempData["GrupoUnoMensaje"] is string mensaje)
-    { <div class="grupo-alert grupo-alert-success" role="status">@mensaje</div> }
-    <div class="services-actions grupo-toolbar">
-        <form method="get" class="services-actions grupo-buscador" role="search">
-            <label class="visually-hidden" asp-for="Buscar">Buscar mecánicos</label>
-            <input asp-for="Buscar" class="service-input" type="search" placeholder="Buscar por documento, nombre o especialidad…" maxlength="150" />
-            <button type="submit" class="services-btn services-btn-secondary">Buscar</button>
-            @if (!string.IsNullOrWhiteSpace(Model.Buscar)) { <a asp-page="./Index" class="services-btn services-btn-secondary">Limpiar</a> }
-            <input type="hidden" asp-for="Ordenar" />
-            <input type="hidden" asp-for="Descendente" />
-        </form>
-        <a asp-page="./Index" asp-route-buscar="@Model.Buscar" asp-route-ordenar="@Model.Ordenar" asp-route-descendente="@Model.Descendente" class="services-btn services-btn-secondary">Refrescar</a>
-    </div>
-    <form method="get" class="grupo-ordenacion">
-        <input type="hidden" asp-for="Buscar" id="buscar-ordenacion" />
-        <label for="ordenar">Ordenar por</label>
-        <select asp-for="Ordenar" id="ordenar" class="service-input">
-            <option value="apellidos">Apellidos</option><option value="nombres">Nombres</option><option value="documento">Documento</option><option value="especialidad">Especialidad</option><option value="fecha">Fecha de registro</option>
-        </select>
-        <label class="visually-hidden" for="descendente">Dirección</label>
-        <select asp-for="Descendente" id="descendente" class="service-input"><option value="false">Ascendente</option><option value="true">Descendente</option></select>
-        <button type="submit" class="services-btn services-btn-secondary">Aplicar</button>
-    </form>
-    @if (Model.Error is not null) { <div class="grupo-alert grupo-alert-error" role="alert">@Model.Error</div> }
 
-    <section class="recent-orders" aria-labelledby="listado-titulo">
-        <div class="section-header"><div><h2 id="listado-titulo">Mecánicos registrados</h2><p>@Model.Registros.Count registro(s) encontrado(s)</p></div></div>
-        @if (Model.Error is not null)
-        { <div class="services-empty"><strong>No se pudo cargar el listado</strong><span>Vuelve a intentar con el botón Refrescar.</span></div> }
-        else if (Model.Registros.Count == 0)
+        @if (Model.PuedeAdministrar)
         {
-            <div class="services-empty"><div class="grupo-empty-icon" aria-hidden="true">👨‍🔧</div><strong>@(string.IsNullOrWhiteSpace(Model.Buscar) ? "Todavía no hay registros" : "No se encontraron coincidencias")</strong><span>Registra un nuevo mecánico o prueba con otros términos de búsqueda.</span></div>
+        <button type="button"
+                class="mecanicos-btn mecanicos-btn-primary"
+                id="abrir-crear-mecanico">
+            <span aria-hidden="true">＋</span>
+            Nuevo Registro
+        </button>
+        }
+
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.MensajeExito))
+    {
+        <div class="mecanicos-alert mecanicos-alert-success" role="status">
+            @Model.MensajeExito
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.MensajeError))
+    {
+        <div class="mecanicos-alert mecanicos-alert-error" role="alert">
+            @Model.MensajeError
+        </div>
+    }
+
+    <div class="mecanicos-toolbar">
+        <form method="get" class="mecanicos-search" id="mecanicos-busqueda" role="search">
+            <partial name="_BuscadorAutocompletado" model='new BuscadorAutocompletadoModel
+            {
+                Id = "mecanicos-autocompletado",
+                UrlSugerencias = Url.Page("./Index", "Sugerencias")!,
+                Modo = BuscadorAutocompletadoModel.ModoFiltrar,
+                Etiqueta = "Buscar mecánicos",
+                Placeholder = "Buscar por CI, Nombre o Apellido",
+                NombreCampoTexto = nameof(Model.TerminoBusqueda),
+                NombreCampoId = nameof(Model.MecanicoSeleccionadoId),
+                Texto = Model.TerminoBusqueda ?? string.Empty,
+                IdSeleccionado = Model.MecanicoSeleccionadoId
+            }' />
+            <button type="submit" class="mecanicos-btn mecanicos-btn-secondary">
+                Buscar
+            </button>
+
+            @if (!string.IsNullOrWhiteSpace(Model.TerminoBusqueda) || !string.IsNullOrEmpty(Model.MecanicoSeleccionadoId))
+            {
+                <a asp-page="./Index" class="mecanicos-clear-search">
+                    Limpiar
+                </a>
+            }
+        </form>
+    </div>
+
+    <section class="recent-orders mecanicos-panel" aria-labelledby="mecanicos-listado-titulo">
+        <div class="section-header">
+            <div>
+                <h2 id="mecanicos-listado-titulo">Mecánicos Registrados</h2>
+                <p>@Model.Mecanicos.Count mecánico(s) encontrado(s)</p>
+            </div>
+        </div>
+
+        @if (Model.MensajeError is not null)
+        { <div class="mecanicos-empty"><strong>No se pudo cargar el listado</strong><span>Vuelve a intentar la búsqueda.</span></div> }
+        else if (Model.Mecanicos.Count == 0)
+        {
+            <div class="mecanicos-empty">
+                <div class="mecanicos-empty-icon" aria-hidden="true">👨‍🔧</div>
+                <strong>
+                    @(string.IsNullOrWhiteSpace(Model.TerminoBusqueda) && string.IsNullOrEmpty(Model.MecanicoSeleccionadoId)
+                        ? "No existen mecánicos registrados"
+                        : "No se encontraron coincidencias")
+                </strong>
+                <span>
+                    @(string.IsNullOrWhiteSpace(Model.TerminoBusqueda) && string.IsNullOrEmpty(Model.MecanicoSeleccionadoId)
+                        ? "Registra un mecánico para comenzar a administrar el personal."
+                        : "Prueba con otro CI, nombre, especialidad o celular.")
+                </span>
+            </div>
         }
         else
         {
             <div class="table-container">
-                <table class="orders-table services-table mecanicos-table">
-                    <caption class="visually-hidden">Listado de mecánicos</caption>
-                    <thead><tr><th scope="col">Documento</th><th scope="col">Nombres</th><th scope="col">Apellidos</th><th scope="col">Especialidad</th><th scope="col">Teléfono</th><th scope="col">Correo electrónico</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
-                    <tbody>
-                    @foreach (var registro in Model.Registros)
-                    {
+                <table class="orders-table mecanicos-table">
+                    <thead>
                         <tr>
-                    <td class="service-name">@registro.Documento</td>
-                    <td>@registro.Nombres</td>
-                    <td>@registro.Apellidos</td>
-                    <td><span class="mecanico-especialidad">@registro.Especialidad</span></td>
-                    <td>@(string.IsNullOrWhiteSpace(registro.Telefono) ? "—" : registro.Telefono)</td>
-                    <td>@(string.IsNullOrWhiteSpace(registro.Correo) ? "—" : registro.Correo)</td>
-                            <td><span class="grupo-estado @(registro.Activo ? "grupo-estado-activo" : "grupo-estado-inactivo")">@(registro.Activo ? "Activo" : "Inactivo")</span></td>
-                            <td><div class="services-row-actions">
-                                <a asp-page="./Editar" asp-route-id="@registro.Id" class="service-action service-action-edit" data-crud-modal aria-label="Editar mecánico">Editar</a>
-                                <a asp-page="./Eliminar" asp-route-id="@registro.Id" class="service-action service-action-delete" data-crud-modal aria-label="Eliminar mecánico">Eliminar</a>
-                            </div></td>
+                            <th>CI</th>
+                            <th>Nombres</th>
+                            <th>Primer Apellido</th>
+                            <th>Segundo Apellido</th>
+                            <th>Género</th>
+                            <th>Especialidad</th>
+                            <th>Celular</th>
+                            <th>Acciones</th>
                         </tr>
-                    }
+                    </thead>
+                    <tbody>
+                        @foreach (var mecanico in Model.Mecanicos)
+                        {
+                            <tr>
+                                <td class="mecanico-ci">
+                                    @(string.IsNullOrEmpty(mecanico.ComplementoCi)
+                                        ? mecanico.Ci
+                                        : $"{mecanico.Ci}-{mecanico.ComplementoCi}")
+                                </td>
+                                <td class="mecanico-nombre">@mecanico.Nombres</td>
+                                <td>@(mecanico.PrimerApellido ?? mecanico.Apellidos)</td>
+                                <td>@mecanico.SegundoApellido</td>
+                                <td>@(mecanico.Genero ?? "—")</td>
+                                <td>
+                                    <span class="mecanico-especialidad">
+                                        @mecanico.Especialidad
+                                    </span>
+                                </td>
+                                <td>@mecanico.Celular</td>
+                                <td>
+                                    @if (Model.PuedeAdministrar)
+                                    {
+                                    <div class="mecanicos-row-actions">
+                                        <button type="button"
+                                                class="mecanico-action mecanico-action-edit"
+                                                data-editar-mecanico
+                                                data-id="@mecanico.Id"
+                                                data-ci="@mecanico.Ci"
+                                                data-complemento-ci="@mecanico.ComplementoCi"
+                                                data-nombres="@mecanico.Nombres"
+                                                data-primer-apellido="@(mecanico.PrimerApellido ?? mecanico.Apellidos)"
+                                                data-segundo-apellido="@mecanico.SegundoApellido"
+                                                data-genero="@mecanico.Genero"
+                                                data-especialidad="@mecanico.Especialidad"
+                                                data-celular="@mecanico.Celular">
+                                            Editar
+                                        </button>
+                                        <button type="button"
+                                                class="mecanico-action mecanico-action-delete"
+                                                data-eliminar-mecanico
+                                                data-id="@mecanico.Id"
+                                                data-nombres="@mecanico.Nombres"
+                                                data-primer-apellido="@(mecanico.PrimerApellido ?? mecanico.Apellidos)"
+                                                data-segundo-apellido="@mecanico.SegundoApellido">
+                                            Eliminar
+                                        </button>
+                                    </div>
+                                    }
+                                </td>
+                            </tr>
+                        }
                     </tbody>
                 </table>
             </div>
         }
     </section>
 </div>
-<partial name="_DialogoGrupoUno" />
-@section Scripts { <partial name="_ScriptsGrupoUno" /> }
+
+<dialog class="mecanicos-dialog"
+        id="mecanico-form-dialog"
+        data-open-mode="@Model.FormularioActivo">
+    <div class="mecanicos-dialog-header">
+        <div>
+            <h2 id="mecanico-form-title">Nuevo Mecánico</h2>
+            <p id="mecanico-form-description">
+                Completa los datos para registrar un mecánico.
+            </p>
+        </div>
+        <button type="button"
+                class="mecanicos-dialog-close"
+                data-close-dialog
+                aria-label="Cerrar formulario">×</button>
+    </div>
+
+    <form method="post" class="mecanicos-form" id="mecanico-form">
+        <input asp-for="MecanicoId" type="hidden" />
+        <input type="hidden"
+               name="TerminoBusqueda"
+               value="@Model.TerminoBusqueda" />
+        <input type="hidden" name="MecanicoSeleccionadoId" value="@Model.MecanicoSeleccionadoId" />
+
+        <p id="mecanico-datos-anteriores" class="mecanicos-optional" hidden>El registro anterior no separaba los apellidos ni guardaba género. Revisa los apellidos y selecciona un género para actualizarlo.</p>
+        <div asp-validation-summary="ModelOnly"
+             class="mecanicos-validation-summary"></div>
+
+        <partial name="_Campos" for="MecanicoInput" />
+
+        <div class="mecanicos-form-actions">
+            <button type="button"
+                    class="mecanicos-btn mecanicos-btn-secondary"
+                    data-close-dialog>
+                Cancelar
+            </button>
+            <button type="submit"
+                    asp-page-handler="Crear"
+                    class="mecanicos-btn mecanicos-btn-primary"
+                    id="guardar-nuevo-mecanico">
+                Guardar Mecánico
+            </button>
+            <button type="submit"
+                    asp-page-handler="Actualizar"
+                    class="mecanicos-btn mecanicos-btn-primary"
+                    id="guardar-edicion-mecanico"
+                    hidden>
+                Guardar Cambios
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<dialog class="mecanicos-dialog mecanicos-delete-dialog"
+        id="mecanico-delete-dialog">
+    <div class="mecanicos-dialog-header">
+        <div>
+            <h2>Eliminar Mecánico</h2>
+            <p>Esta acción eliminará permanentemente el registro.</p>
+        </div>
+        <button type="button"
+                class="mecanicos-dialog-close"
+                data-close-dialog
+                aria-label="Cerrar confirmación">×</button>
+    </div>
+
+    <form method="post"
+          asp-page-handler="Eliminar"
+          class="mecanicos-delete-form">
+        <input type="hidden" name="MecanicoId" id="mecanico-eliminar-id" />
+        <input type="hidden"
+               name="TerminoBusqueda"
+               value="@Model.TerminoBusqueda" />
+        <input type="hidden" name="MecanicoSeleccionadoId" value="@Model.MecanicoSeleccionadoId" />
+
+        <div class="mecanicos-delete-warning">
+            <span aria-hidden="true">!</span>
+            <div>
+                <strong>¿Deseas eliminar a <span id="mecanico-eliminar-nombre"></span>?</strong>
+                <p>El registro dejará de aparecer en la gestión de mecánicos.</p>
+            </div>
+        </div>
+
+        <div class="mecanicos-form-actions">
+            <button type="button"
+                    class="mecanicos-btn mecanicos-btn-secondary"
+                    data-close-dialog>
+                Cancelar
+            </button>
+            <button type="submit" class="mecanicos-btn mecanicos-btn-danger">
+                Eliminar Mecánico
+            </button>
+        </div>
+    </form>
+</dialog>
+
+@section Scripts {
+    <script src="~/js/autocompletado.js" asp-append-version="true"></script>
+    <script src="~/lib/jquery-validation/dist/jquery.validate.min.js" asp-append-version="true"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js" asp-append-version="true"></script>
+    <script src="~/js/mecanicos.js" asp-append-version="true"></script>
+}
