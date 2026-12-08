@@ -1,5 +1,5 @@
 flowchart TB
- M["mecanicos<br/>_id, nombres, apellidos, documento único<br/>activo y actores de creación/actualización"]
+ M["mecanicos<br/>_id, nombres, primerApellido, segundoApellido, apellidos<br/>documento único (CI y complemento), género<br/>teléfono (celular), correo, especialidad<br/>activo y actores de creación/actualización"]
  A["asignaciones_mecanico<br/>ordenId único, mecanicoId, estado<br/>índice único parcial de asignación activa"]
  I["mensajes_mecanicos<br/>MessageId y huella, respuesta idempotente"]
  O["outbox_mecanicos<br/>mensaje, publicación, intentos y disponibilidad"]
