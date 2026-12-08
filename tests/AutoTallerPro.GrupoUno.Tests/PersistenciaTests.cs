@@ -119,6 +119,26 @@ public sealed class PersistenciaTests
         Assert.True((await c.EliminarAsync(categoria.Id, default)).EsExitoso);
         Assert.Null(await servicios.ObtenerAsync(servicio.Id, default));
     }
+    [PersistenciaFact] public async Task MongoConservaCamposDelFormularioAnteriorYRegistrosHistoricos()
+    {
+        var url = new MongoUrl(Variable("GRUPO1_MONGO")); VerificarBase(url.DatabaseName);
+        var db = new MongoClient(url).GetDatabase(url.DatabaseName);
+        var servicio = new Personal.Application.CasosDeUso.MecanicoServicio(new Personal.Infrastructure.Persistencia.MecanicoRepositorio(db));
+        var documento = Random.Shared.Next(1000000, 9999999).ToString() + "-2B";
+        var datos = new Personal.Application.DatosMecanico(new string('a', 100), "Ignorado", documento, "71234567", "ana@example.com",
+            "Climatización Automotriz", false, new string('b',100), new string('c',100), "Femenino");
+        var creado = await servicio.GuardarAsync(null, datos, default);
+        Assert.True(creado.EsExitoso, creado.Error?.Mensaje);
+        var lectura = await new Personal.Infrastructure.Persistencia.MecanicoRepositorio(db).ObtenerAsync(creado.Valor.Id, default);
+        Assert.NotNull(lectura);
+        Assert.Equal((100, 100, 201, "Femenino", "Climatización Automotriz", false, "ana@example.com"),
+            (lectura.PrimerApellido!.Length, lectura.SegundoApellido!.Length, lectura.Apellidos.Length, lectura.Genero, lectura.Especialidad, lectura.Activo, lectura.Correo));
+        var editado = await servicio.GuardarAsync(lectura.Id, datos with { SegundoApellido = "", Especialidad = "Motores" }, default);
+        Assert.True(editado.EsExitoso, editado.Error?.Mensaje);
+        Assert.Equal("", (await new Personal.Infrastructure.Persistencia.MecanicoRepositorio(db).ObtenerAsync(lectura.Id, default))!.SegundoApellido);
+        Assert.True((await servicio.EliminarAsync(lectura.Id, default)).EsExitoso);
+    }
+
     [PersistenciaFact] public async Task MongoCrudIndiceUnicoYRefrescoReales()
     {
         var url = new MongoUrl(Variable("GRUPO1_MONGO")); VerificarBase(url.DatabaseName);

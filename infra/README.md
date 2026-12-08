@@ -16,10 +16,22 @@ siendo válidos.
 Para el entorno con Clientes/Vehículos en Neon y Mecánicos en Atlas, usa
 `node infra/levantar-entorno.cjs --nube`. Deben existir ambas conexiones en
 `.env` y estar preparados previamente los esquemas remotos (Clientes/Vehículos
-001 a 006 y Mecánicos). Este modo usa `docker-compose.nube.yml`, conserva
+001 a 007 y Mecánicos 001 a 004). Este modo usa `docker-compose.nube.yml`, conserva
 las bases locales y omite ejecutar los esquemas remotos en contenedores locales.
 Los esquemas de Usuarios, Servicios, Órdenes y Reportes se aplican normalmente.
 Incluye el archivo opcional `tmp/docker-local/compose.local.yml` cuando existe.
+Para restaurar Mecánicos como en el repositorio `ArielFlowers/TallerMecanico`
+(referencia `2ac55604`), aplica también
+`microservices/mecanicos/AutoTallerPro.Mecanicos.Infrastructure/Esquema/004_interfaz_mecanicos.js`
+en la base `mecanicos` de Atlas antes de actualizar la API y el Frontend.
+Amplía el catálogo y los límites del validador y admite apellidos separados y género;
+no modifica documentos ni índices. Los registros anteriores conservan sus apellidos
+completos y su género queda sin completar hasta que el usuario lo indique al editar.
+El usuario que aplique este script necesita permiso `collMod` (`dbAdmin` sobre
+`mecanicos`); la cuenta habitual de la aplicación conserva `readWrite`.
+El arranque local incorpora el script automáticamente; en modo nube se prepara
+Atlas previamente, como los demás esquemas remotos.
+
 Consulta la [puesta en marcha de estas interfaces](../docs/grupo-1/interfaz-clientes-vehiculos.md).
 
 Con Docker Desktop en modo de contenedores Linux, ejecuta estos comandos desde

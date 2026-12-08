@@ -1,35 +1,120 @@
 @model AutoTallerPro.Frontend.GrupoUno.MecanicoInput
-@using AutoTallerPro.Frontend.GrupoUno
-<div class="grupo-campos">
-    <div class="service-form-group">
-        <label asp-for="Documento">Documento de identidad <span class="campo-obligatorio" aria-hidden="true">*</span></label>
-        <input asp-for="Documento" type="text" placeholder="Ej. 1234567 o 1234567-1A" class="service-input" />
-        <span asp-validation-for="Documento" class="service-validation"></span>
-    </div>
-    <div class="service-form-group">
-        <label asp-for="Nombres">Nombres <span class="campo-obligatorio" aria-hidden="true">*</span></label>
-        <input asp-for="Nombres" type="text" class="service-input" />
-        <span asp-validation-for="Nombres" class="service-validation"></span>
-    </div>
-    <div class="service-form-group">
-        <label asp-for="Apellidos">Apellidos <span class="campo-obligatorio" aria-hidden="true">*</span></label>
-        <input asp-for="Apellidos" type="text" class="service-input" />
-        <span asp-validation-for="Apellidos" class="service-validation"></span>
-    </div>
-    <div class="service-form-group">
-        <label asp-for="Especialidad">Especialidad <span class="campo-obligatorio" aria-hidden="true">*</span></label>
-        <select asp-for="Especialidad" class="service-input"><option value="">Selecciona una especialidad</option><option>Mecánica general</option><option>Electricidad</option><option>Diagnóstico</option><option>Carrocería</option></select>
-        <span asp-validation-for="Especialidad" class="service-validation"></span>
-    </div>
-    <div class="service-form-group">
-        <label asp-for="Telefono">Celular <span class="campo-obligatorio" aria-hidden="true">*</span></label>
-        <input asp-for="Telefono" type="tel" inputmode="numeric" maxlength="8" placeholder="Ej. 71234567" class="service-input" />
-        <span asp-validation-for="Telefono" class="service-validation"></span>
-    </div>
-    <div class="service-form-group">
-        <label asp-for="Correo">Correo electrónico</label>
-        <input asp-for="Correo" type="email" class="service-input" />
-        <span asp-validation-for="Correo" class="service-validation"></span>
-    </div>
-    <div class="service-form-group grupo-campo-amplio"><label class="grupo-checkbox"><input asp-for="Activo" /> Registro activo</label><span asp-validation-for="Activo" class="service-validation"></span></div>
-</div>
+@if (!string.IsNullOrEmpty(Model.Id) && Model.PrimerApellido is null)
+{
+    <p class="mecanicos-alert mecanicos-alert-error">Apellidos guardados anteriormente: <strong>@Model.Apellidos</strong>. Revisa el primer y segundo apellido y selecciona un género para actualizar el registro.</p>
+}
+        <div class="mecanicos-form-grid">
+            <div class="mecanicos-form-group mecanicos-form-group-wide">
+                <div class="mecanicos-ci-fields">
+                    <div class="mecanicos-form-group">
+                        <label asp-for="Ci">Número de CI</label>
+                        <input asp-for="Ci"
+                               class="mecanicos-input"
+                               placeholder="Ej. 1234567"
+                               inputmode="numeric"
+                               autocomplete="off" />
+                        <span asp-validation-for="Ci"
+                              class="mecanicos-validation"></span>
+                    </div>
+
+                    <span class="mecanicos-ci-separator" aria-hidden="true">-</span>
+
+                    <div class="mecanicos-form-group">
+                        <div class="mecanicos-field-label">
+                            <label asp-for="ComplementoCi">
+                                Complemento
+                            </label>
+                            <span class="mecanicos-optional">Opcional</span>
+                        </div>
+                        <input asp-for="ComplementoCi"
+                               class="mecanicos-input"
+                               placeholder="Ej. 1A"
+                               maxlength="2"
+                               autocomplete="off" />
+                        <span asp-validation-for="ComplementoCi"
+                              class="mecanicos-validation"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mecanicos-form-group">
+                <label asp-for="Celular">Celular</label>
+                <input asp-for="Celular"
+                       type="tel"
+                       class="mecanicos-input"
+                       placeholder="Ej. 70712345"
+                       inputmode="numeric"
+                       maxlength="8"
+                       autocomplete="tel" />
+                <span asp-validation-for="Celular"
+                      class="mecanicos-validation"></span>
+            </div>
+
+            <div class="mecanicos-form-group">
+                <label asp-for="Nombres">Nombres</label>
+                <input asp-for="Nombres"
+                       data-mecanico-nombre class="mecanicos-input"
+                       placeholder="Ej. Juan Carlos"
+                       autocomplete="given-name" />
+                <span asp-validation-for="Nombres"
+                      class="mecanicos-validation"></span>
+            </div>
+
+            <div class="mecanicos-form-group">
+                <label asp-for="PrimerApellido">Primer Apellido</label>
+                <input asp-for="PrimerApellido"
+                       data-mecanico-nombre class="mecanicos-input"
+                       placeholder="Ej. Pérez"
+                       required
+                       autocomplete="family-name" />
+                <span asp-validation-for="PrimerApellido"
+                      class="mecanicos-validation"></span>
+            </div>
+
+            <div class="mecanicos-form-group">
+                <div class="mecanicos-field-label">
+                    <label asp-for="SegundoApellido">Segundo Apellido</label>
+                    <span class="mecanicos-optional">Opcional</span>
+                </div>
+                <input asp-for="SegundoApellido"
+                       data-mecanico-nombre class="mecanicos-input"
+                       placeholder="Ej. Mercado"
+                       autocomplete="family-name" />
+                <span asp-validation-for="SegundoApellido"
+                      class="mecanicos-validation"></span>
+            </div>
+
+            <div class="mecanicos-form-group">
+                <label asp-for="Genero">Género</label>
+                <select asp-for="Genero"
+                        class="mecanicos-input"
+                        required>
+                    <option value="">Seleccione un género</option>
+                    <option value="Femenino">Femenino</option>
+                    <option value="Masculino">Masculino</option>
+                </select>
+                <span asp-validation-for="Genero"
+                      class="mecanicos-validation"></span>
+            </div>
+
+            <div class="mecanicos-form-group">
+                <label asp-for="Especialidad">Especialidad</label>
+                <select asp-for="Especialidad"
+                        class="mecanicos-input"
+                        required>
+                    <option value="">Seleccione una especialidad</option>
+                    <option value="Carrocería Automotriz">Carrocería Automotriz</option>
+                    <option value="Climatización Automotriz">Climatización Automotriz</option>
+                    <option value="Electricidad Automotriz">Electricidad Automotriz</option>
+                    <option value="Mecánica Automotriz General">Mecánica Automotriz General</option>
+                    <option value="Motores">Motores</option>
+                    <option value="Sin Especialidad">Sin Especialidad</option>
+                    @foreach (var especialidad in new[] { "Mecánica general", "Electricidad", "Diagnóstico", "Carrocería" })
+                    { <option value="@especialidad" data-especialidad-anterior>@especialidad (registro anterior)</option> }
+                </select>
+                <span asp-validation-for="Especialidad"
+                      class="mecanicos-validation"></span>
+            </div>
+        </div>
+
+<input type="hidden" asp-for="Correo" /><input type="hidden" asp-for="Activo" />

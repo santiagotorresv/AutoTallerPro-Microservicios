@@ -123,7 +123,7 @@ public sealed partial class GatewayRazorTests
         await Formulario(navegador, proxy, "Vehiculos", "api/clientes-vehiculos/vehiculos", new() { ["ClienteId"] = propietario.GetProperty("id").GetString()!, ["Placa"] = "5678XYZ", ["Marca"] = "Toyota", ["Modelo"] = "Corolla", ["Anio"] = "2020", ["Activo"] = "true" }, "Modelo", "Yaris");
         await Formulario(navegador, proxy, "Categorias", "api/servicios/categorias", new() { ["Nombre"] = "Categoría Razor", ["Activo"] = "true" }, "Nombre", "Categoría actualizada");
         await Formulario(navegador, proxy, "Servicios", "api/servicios/servicios", new() { ["CategoriaServicioId"] = categoria.GetProperty("id").GetString()!, ["Nombre"] = "Servicio Razor", ["PrecioBase"] = "123.45", ["DuracionEstimada"] = "30", ["Activo"] = "true" }, "PrecioBase", "222.25");
-        await Formulario(navegador, proxy, "Mecanicos", "api/mecanicos/mecanicos", new() { ["Nombres"] = "Ana", ["Apellidos"] = "Pérez", ["Documento"] = "5000003", ["Telefono"] = "73333333", ["Especialidad"] = "Electricidad", ["Activo"] = "true" }, "Apellidos", "López");
+        await Formulario(navegador, proxy, "Mecanicos", "api/mecanicos/mecanicos", new() { ["Nombres"] = "Ana", ["PrimerApellido"] = "Pérez", ["Ci"] = "5000003", ["Documento"] = "5000003", ["Celular"] = "73333333", ["Genero"] = "Femenino", ["Especialidad"] = "Electricidad Automotriz", ["Activo"] = "true" }, "PrimerApellido", "López");
         Assert.Equal(HttpStatusCode.OK, (await proxy.DeleteAsync("/api/clientes-vehiculos/clientes/" + propietario.GetProperty("id").GetString())).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await proxy.DeleteAsync("/api/servicios/categorias/" + categoria.GetProperty("id").GetString())).StatusCode);
     });
