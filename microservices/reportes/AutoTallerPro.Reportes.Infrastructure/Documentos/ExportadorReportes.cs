@@ -28,7 +28,7 @@ public sealed class ExportadorReportes(TimeProvider reloj) : IExportadorReportes
 
     public byte[] Servicios(ReporteR3 reporte, DatosExportacion datos)
     {
-        var tabla = new DocumentoReporte("Reporte sumarizado de servicios", "Servicios", Periodo(datos.Filtro),
+        var tabla = new DocumentoReporte("Reporte sumariado de servicios", "Servicios", Periodo(datos.Filtro),
             datos.GeneradoPor, FechaBolivia(reloj.GetUtcNow()),
             [new("Categoría", 35), new("Cantidad", 20, Numerica: true), new("Importe", 24, Numerica: true)],
             reporte.Categorias.Select(x => new object[] { x.Categoria, x.Cantidad, x.Importe }).ToArray(),
