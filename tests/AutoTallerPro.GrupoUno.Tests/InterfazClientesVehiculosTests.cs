@@ -49,11 +49,34 @@ public sealed class InterfazClientesVehiculosTests
         input.Nombres = new string('a', 101); Assert.NotEmpty(Validar(input));
     }
     [Theory]
-    [InlineData("Ana9", "Pérez", "López")][InlineData("Ana", "", "López")][InlineData("Ana", "Pérez", "")]
+    [InlineData("Ana9", "Pérez", "López")][InlineData("Ana", "", "López")][InlineData("Ana", "Pérez", "L0pez")]
     public void ApiTambienRechazaNombresInvalidos(string nombres, string primero, string segundo)
     {
         Assert.False(D.Cliente.Crear(Guid.NewGuid(), "1234567", "Ignorado", "71234567", null, true,
             nombres: nombres, primerApellido: primero, segundoApellido: segundo).EsExitoso);
+    }
+    [Fact] public void SegundoApellidoEsOpcional()
+    {
+        var cliente = D.Cliente.Crear(Guid.NewGuid(), "1234567", "Ignorado", "71234567", null, true,
+            nombres: "Ana", primerApellido: "Pérez", segundoApellido: "");
+        Assert.True(cliente.EsExitoso);
+        Assert.Equal("Ana Pérez", cliente.Valor!.Nombre);
+        Assert.Null(cliente.Valor.SegundoApellido);
+        var input = ClienteValido(); input.SegundoApellido = null;
+        Assert.Empty(Validar(input));
+    }
+    [Fact] public void ComplementoDeMecanicoEsOpcional()
+    {
+        var input = new AutoTallerPro.Frontend.GrupoUno.MecanicoInput
+        {
+            Ci = "1234567", ComplementoCi = "", Nombres = "Luis", PrimerApellido = "Rojas", Genero = "Masculino",
+            Celular = "71234567", Especialidad = "Motores"
+        };
+        Assert.Empty(Validar(input));
+        Assert.Equal("1234567", input.Documento);
+        // ASP.NET marca como obligatorio todo string no anulable; el complemento debe declararse string?.
+        var propiedad = typeof(AutoTallerPro.Frontend.GrupoUno.MecanicoInput).GetProperty(nameof(input.ComplementoCi))!;
+        Assert.Equal(System.Reflection.NullabilityState.Nullable, new System.Reflection.NullabilityInfoContext().Create(propiedad).WriteState);
     }
     [Fact] public void LecturaHistoricaNoInventaApellidosNiKilometraje()
     {

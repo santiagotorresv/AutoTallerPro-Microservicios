@@ -54,7 +54,7 @@ public sealed class ClienteInput : BitacoraInput
     [StringLength(100, ErrorMessage = "El primer apellido no puede superar los 100 caracteres.")]
     [RegularExpression(@"^[\p{L} ]+$", ErrorMessage = "El primer apellido solo puede contener letras y espacios.")]
     public string? PrimerApellido { get => primerApellido; set => primerApellido = value is null ? null : System.Text.RegularExpressions.Regex.Replace(value.Trim(), @"\s+", " "); }
-    [Display(Name = "Segundo apellido"), Required(ErrorMessage = "El segundo apellido es obligatorio.")]
+    [Display(Name = "Segundo apellido")]
     [StringLength(100, ErrorMessage = "El segundo apellido no puede superar los 100 caracteres.")]
     [RegularExpression(@"^[\p{L} ]+$", ErrorMessage = "El segundo apellido solo puede contener letras y espacios.")]
     public string? SegundoApellido { get => segundoApellido; set => segundoApellido = value is null ? null : System.Text.RegularExpressions.Regex.Replace(value.Trim(), @"\s+", " "); }

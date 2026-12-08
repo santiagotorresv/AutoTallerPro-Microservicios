@@ -10,7 +10,7 @@ public sealed class MecanicoInput : BitacoraInput
     public string Id { get; set; } = "";
     public string Documento
     {
-        get => Ci + (ComplementoCi.Length == 0 ? "" : "-" + ComplementoCi);
+        get => Ci + (complemento.Length == 0 ? "" : "-" + complemento);
         set { var partes = (value ?? "").Split('-', 2); ci = partes[0]; complemento = partes.Length == 2 ? partes[1] : ""; }
     }
     // Mantiene el contrato agregado que consumen Órdenes y la Saga.
@@ -24,7 +24,8 @@ public sealed class MecanicoInput : BitacoraInput
     public string Ci { get => ci; set => ci = value?.Trim() ?? ""; }
     [JsonIgnore, Display(Name = "Complemento"), DisplayFormat(ConvertEmptyStringToNull = false)]
     [RegularExpression("^[0-9][A-Z]$", ErrorMessage = "El complemento debe tener el formato 1A: un número seguido de una letra.")]
-    public string ComplementoCi { get => complemento; set => complemento = (value ?? "").ToUpperInvariant(); }
+    // Opcional: string? evita que ASP.NET lo marque como obligatorio.
+    public string? ComplementoCi { get => complemento; set => complemento = (value ?? "").Trim().ToUpperInvariant(); }
     [Required(ErrorMessage = "Los nombres son obligatorios.")]
     [StringLength(100, ErrorMessage = "Los nombres no pueden superar los 100 caracteres.")]
     [RegularExpression(@"^[\p{L} ]+$", ErrorMessage = "Los nombres solo pueden contener letras y espacios.")]
