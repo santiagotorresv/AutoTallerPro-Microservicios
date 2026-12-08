@@ -11,6 +11,10 @@
         <div><dt>Referencia</dt><dd class="ordenes-referencia">@cabecera.Id</dd></div>
         <div><dt>Fecha de creación</dt><dd>@PresentacionOrden.FechaBolivia(cabecera.FechaCreacion).ToString("dd/MM/yyyy HH:mm")</dd></div>
         <div><dt>Estado</dt><dd><span class="ordenes-estado @estado.Clase">@estado.Texto</span></dd></div>
+        @if (cabecera.Estado == EstadoOrden.Rechazada && PresentacionOrden.MotivoRechazo(cabecera.Motivo) is { } motivo)
+        {
+            <div><dt>Motivo del rechazo</dt><dd>@motivo</dd></div>
+        }
         <div><dt>Total registrado</dt><dd>@PresentacionOrden.Importe(cabecera.Total)</dd></div>
     </dl>
 </section>
@@ -18,10 +22,10 @@
 <section class="ordenes-detalle-seccion" aria-labelledby="orden-detalle-vehiculo">
     <h3 id="orden-detalle-vehiculo">Vehículo y cliente</h3>
     <dl class="ordenes-datos">
-        <div><dt>Placa</dt><dd>@(orden.Vehiculo?.Placa ?? "Sin datos de catálogo")</dd></div>
+        <div><dt>Placa</dt><dd>@(orden.Vehiculo?.Placa ?? cabecera.Placa ?? "Sin datos de catálogo")</dd></div>
         <div><dt>Marca</dt><dd>@(orden.Vehiculo?.Marca ?? "Sin datos")</dd></div>
         <div><dt>Modelo</dt><dd>@(orden.Vehiculo?.Modelo ?? "Sin datos")</dd></div>
-        <div><dt>Cliente</dt><dd>@(orden.Cliente?.Nombre ?? "Sin datos de catálogo")</dd></div>
+        <div><dt>Cliente</dt><dd>@(orden.Cliente?.Nombre ?? cabecera.ClienteNombre ?? "Sin datos de catálogo")</dd></div>
         <div><dt>CI/NIT</dt><dd>@(orden.Cliente?.Documento ?? "Sin datos")</dd></div>
         <div><dt>Celular</dt><dd>@(orden.Cliente?.Telefono ?? "Sin datos")</dd></div>
         @if (orden.Vehiculo is null) { <div><dt>ID del vehículo</dt><dd class="ordenes-referencia">@cabecera.VehiculoId</dd></div> }
@@ -32,7 +36,7 @@
 <section class="ordenes-detalle-seccion" aria-labelledby="orden-detalle-mecanico">
     <h3 id="orden-detalle-mecanico">Mecánico responsable</h3>
     <dl class="ordenes-datos">
-        <div><dt>Nombre</dt><dd>@(orden.Mecanico ?? (cabecera.MecanicoId is null ? "Sin asignar" : "Sin datos de catálogo"))</dd></div>
+        <div><dt>Nombre</dt><dd>@(orden.Mecanico ?? cabecera.MecanicoNombre ?? (cabecera.MecanicoId is null ? "Sin asignar" : "Sin datos de catálogo"))</dd></div>
         @if (orden.Mecanico is null && cabecera.MecanicoId is not null)
         {
             <div><dt>ID del mecánico</dt><dd class="ordenes-referencia">@cabecera.MecanicoId</dd></div>
@@ -79,6 +83,7 @@
     <h3 id="orden-detalle-auditoria">Auditoría</h3>
     <p class="ordenes-detalle-zona">Horas de Bolivia (UTC−4).</p>
     <dl class="ordenes-datos">
+        <div><dt>Creada por</dt><dd>@(cabecera.Creador?.Nombre ?? "Sin datos")</dd></div>
         <div><dt>ID de quien creó la orden</dt><dd class="ordenes-referencia">@(cabecera.Creador?.Sujeto ?? "Sin datos")</dd></div>
         @if (cabecera.FechaAnulacion is { } fecha)
         {
@@ -86,6 +91,7 @@
         }
         @if (cabecera.Anulador is { } anulador)
         {
+            <div><dt>Anulada por</dt><dd>@(anulador.Nombre ?? "Sin datos")</dd></div>
             <div><dt>ID de quien anuló la orden</dt><dd class="ordenes-referencia">@anulador.Sujeto</dd></div>
         }
     </dl>

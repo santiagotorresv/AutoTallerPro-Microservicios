@@ -33,6 +33,10 @@
             {
                 <p>La operación sigue en curso. Consulta de nuevo para ver los cambios.</p>
             }
+            @if (valor is EstadoOrden.Rechazada && PresentacionOrden.MotivoRechazo(Model.Cabecera?.Motivo) is { } motivo)
+            {
+                <p class="alert alert-warning" role="status">@motivo</p>
+            }
         }
         <div class="ordenes-acciones">
             <a asp-page="./Progreso" asp-route-id="@Model.OrdenId" asp-route-borradorId="@Model.BorradorId"

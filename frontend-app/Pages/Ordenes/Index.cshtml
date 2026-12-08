@@ -45,7 +45,8 @@
                 <label asp-for="Estado">Estado</label>
                 <select asp-for="Estado" class="ordenes-control">
                     <option value="">Todos</option>
-                    @foreach (var estado in Enum.GetValues<EstadoOrden>().Where(estado => estado != EstadoOrden.Desconocido))
+                    @foreach (var estado in Enum.GetValues<EstadoOrden>().Where(estado => estado != EstadoOrden.Desconocido)
+                        .OrderBy(estado => PresentacionOrden.Estado(estado).Texto, AutoTallerPro.Frontend.GrupoUno.Alfabetico.Comparador))
                     {
                         <option value="@estado">@PresentacionOrden.Estado(estado).Texto</option>
                     }
@@ -109,7 +110,7 @@
                             <th scope="col">Mecánico</th>
                             <th scope="col">Total</th>
                             <th scope="col">Estado</th>
-                            <th scope="col">Creado por (ID)</th>
+                            <th scope="col">Creado por</th>
                             <th scope="col">Consulta</th>
                         </tr>
                     </thead>
@@ -118,16 +119,16 @@
                         {
                             var cabecera = orden.Cabecera;
                             var estado = PresentacionOrden.Estado(cabecera.Estado);
-                            var placa = orden.Vehiculo?.Placa;
+                            var placa = orden.Vehiculo?.Placa ?? cabecera.Placa;
                             var referencia = placa ?? cabecera.Id.ToString("D");
                             <tr>
                                 <td><time datetime="@cabecera.FechaCreacion.ToString("O")">@PresentacionOrden.FechaBolivia(cabecera.FechaCreacion).ToString("dd/MM/yyyy")</time></td>
                                 <td><span class="ordenes-placa">@(placa ?? "Sin datos")</span></td>
-                                <td>@(orden.Cliente?.Nombre ?? "Sin datos")</td>
-                                <td>@(orden.Mecanico ?? (cabecera.MecanicoId is null ? "Sin asignar" : "Sin datos"))</td>
+                                <td>@(orden.Cliente?.Nombre ?? cabecera.ClienteNombre ?? "Sin datos")</td>
+                                <td>@(orden.Mecanico ?? cabecera.MecanicoNombre ?? (cabecera.MecanicoId is null ? "Sin asignar" : "Sin datos"))</td>
                                 <td class="ordenes-total">@PresentacionOrden.Importe(cabecera.Total)</td>
                                 <td><span class="ordenes-estado @estado.Clase">@estado.Texto</span></td>
-                                <td class="ordenes-referencia">@(cabecera.Creador?.Sujeto ?? "Sin datos")</td>
+                                <td>@(cabecera.Creador?.Nombre ?? cabecera.Creador?.Sujeto ?? "Sin datos")</td>
                                 <td>
                                     <div class="ordenes-acciones-fila">
                                         <button type="button" class="services-btn services-btn-secondary"
