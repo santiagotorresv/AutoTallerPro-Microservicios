@@ -3,6 +3,8 @@ using AutoTallerPro.ClientesVehiculos.Domain.Resultados;
 
 namespace AutoTallerPro.ClientesVehiculos.Application.Referencias;
 
+public enum OperacionValidacion { Validar, ValidarCliente, ValidarVehiculo }
+
 public sealed record SolicitudValidacionReferencia(Guid MessageId, Guid OrdenId, Guid ClienteId, Guid VehiculoId,
     Guid CorrelationId, IdentidadAuditoria Actor, int Version = 1)
 {
@@ -19,7 +21,19 @@ public sealed record RespuestaValidacionReferencia(bool EsExitoso, ErrorValidaci
 public sealed record EventoValidacionReferencia(Guid EventoId, string Operacion, ContextoValidacionReferencia Contexto,
     RespuestaValidacionReferencia Resultado, DateTimeOffset OcurridoEn, int Version = 1)
 {
-    public string Ruta => Resultado.EsExitoso ? "evt.clientes-vehiculos.validado" : "evt.clientes-vehiculos.rechazado";
+    public string Ruta
+    {
+        get
+        {
+            var participante = Operacion switch
+            {
+                nameof(OperacionValidacion.ValidarCliente) => "clientes",
+                nameof(OperacionValidacion.ValidarVehiculo) => "vehiculos",
+                _ => "clientes-vehiculos"
+            };
+            return $"evt.{participante}.{(Resultado.EsExitoso ? "validado" : "rechazado")}";
+        }
+    }
 }
 
 public sealed record ValidacionReferenciaPersistida(string Huella, EventoValidacionReferencia Evento);

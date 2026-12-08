@@ -95,10 +95,55 @@ public sealed class ConsultasOrdenesTests
         Assert.Equal(TipoErrorConsulta.NoDisponible, (await f.R3.GenerarAsync(f.Contexto, f.Periodo, default)).Error!.Tipo);
         Assert.Contains(f.Bitacora, x => x.Operacion == "GenerarR3" && x.Resultado != "Exitoso");
     }
-    [Fact] public async Task CatalogoIncompletoFallaEnLugarDePerderImportes()
+    [Fact] public async Task CambiosYBajasDelCatalogoConservanLosServiciosDeCadaOrden()
     {
-        var f = new Datos(); f.Catalogo = f.Catalogo with { Servicios = [f.Catalogo.Servicios[0]] };
-        Assert.Equal(TipoErrorConsulta.ContratoInvalido, (await f.R3.GenerarAsync(f.Contexto, f.Periodo, default)).Error!.Tipo);
+        var f = new Datos();
+        foreach (var (id, detalle) in f.Detalles.ToArray())
+            f.Detalles[id] = detalle with
+            {
+                Lineas = detalle.Lineas.Select(x => x.ServicioId == f.Id(30)
+                    ? x with { ServicioNombreCapturado = id == f.Id(1) ? "A anterior" : "A histórica", CategoriaCapturada = "Categoría A" }
+                    : x with { ServicioNombreCapturado = "B histórica", CategoriaCapturada = "Categoría B" }).ToArray()
+            };
+
+        f.Catalogo = new([new(f.Id(30), f.Id(22), "Nombre vigente")], [new(f.Id(22), "Categoría vigente")]);
+        var r2 = (await f.R2.GenerarAsync(f.Contexto, f.Periodo, "total", true, default)).Valor;
+        Assert.Equal("A anterior", Assert.Single(r2.Single(x => x.OrdenId == f.Id(1)).Servicios).Nombre);
+        Assert.Contains(r2.Single(x => x.OrdenId == f.Id(3)).Servicios, x => x.Nombre == "A histórica");
+        Assert.Contains(r2.Single(x => x.OrdenId == f.Id(3)).Servicios, x => x.Nombre == "B histórica" && x.Categoria == "Categoría B");
+        Assert.All(r2.SelectMany(x => x.Servicios), x => Assert.Equal(Guid.Empty, x.CategoriaId));
+
+        var r3 = (await f.R3.GenerarAsync(f.Contexto, f.Periodo, default)).Valor;
+        Assert.Equal(110m, r3.TotalSinImpuestos);
+        Assert.Equal(new[] { ("Categoría A", 3L, 60m), ("Categoría B", 3L, 50m) },
+            r3.Categorias.Select(x => (x.Categoria, x.Cantidad, x.Importe)));
+        Assert.Equal(2, f.LlamadasCatalogo);
+        Assert.Equal(2, f.LlamadasListado);
+    }
+
+    [Fact] public async Task SinCapturaNiCatalogoMantieneLaLineaConDatosNoRegistrados()
+    {
+        var f = new Datos();
+        f.Catalogo = f.Catalogo with { Servicios = [f.Catalogo.Servicios[0]] };
+        var r2 = (await f.R2.GenerarAsync(f.Contexto, f.Periodo, "fecha", false, default)).Valor;
+        var servicio = Assert.Single(r2.Single(x => x.OrdenId == f.Id(2)).Servicios);
+        Assert.Equal(f.Id(31), servicio.ServicioId);
+        Assert.Contains("nombre no registrado", servicio.Nombre);
+        Assert.Equal("Categoría no registrada", servicio.Categoria);
+
+        var r3 = (await f.R3.GenerarAsync(f.Contexto, f.Periodo, default)).Valor;
+        Assert.Equal(110m, r3.TotalSinImpuestos);
+        Assert.Equal(50m, r3.Categorias.Single(x => x.Categoria == "Categoría no registrada").Importe);
+    }
+
+    [Fact] public async Task CapturaConCategoriaAusenteNoSeCompletaConUnaCategoriaPosterior()
+    {
+        var f = new Datos();
+        var detalle = f.Detalles[f.Id(1)];
+        f.Detalles[f.Id(1)] = detalle with { Lineas = [detalle.Lineas[0] with { ServicioNombreCapturado = "Servicio registrado" }] };
+        var r3 = (await f.R3.GenerarAsync(f.Contexto, f.Periodo, default)).Valor;
+        Assert.Equal(40m, r3.Categorias.Single(x => x.Categoria == "Categoría no registrada").Importe);
+        Assert.Equal(110m, r3.TotalSinImpuestos);
     }
     [Fact] public async Task FaltaDeIdentidadNoConsultaDependencias()
     {

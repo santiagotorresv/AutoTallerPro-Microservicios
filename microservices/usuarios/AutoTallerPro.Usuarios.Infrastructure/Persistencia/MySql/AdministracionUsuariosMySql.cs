@@ -9,7 +9,7 @@ using MySqlConnector;
 
 namespace AutoTallerPro.Usuarios.Infrastructure.Persistencia.MySql;
 
-public sealed class AdministracionUsuariosMySql(MySqlDataSource origen) : IAdministracionUsuarios
+public sealed class AdministracionUsuariosMySql(MySqlDataSource origen) : IAdministracionUsuarios, IRepository
 {
     public async Task<Resultado<ISesionAdministracionUsuarios>> AbrirAsync(string emisor, CancellationToken cancellationToken)
     {

@@ -16,13 +16,21 @@ public sealed class AnulacionOrdenesTests
     [Fact] public async Task AnularConfirmadaConAmbasConfirmacionesQuedaAnulada()
     {
         var id = Guid.NewGuid(); ordenes.Estados[id] = EstadoOrden.Confirmada;
-        var r = await Anular.AnularAsync(new(id, Actor, Guid.NewGuid().ToString("D")), default);
+        var correlacionHttp = Guid.NewGuid().ToString("D");
+        var r = await Anular.AnularAsync(new(id, Actor, correlacionHttp), default);
         Assert.True(r.EsExitoso);
+        Assert.Equal(correlacionHttp, r.Valor.CorrelationId);
         Assert.Equal(EstadoOrden.Anulada, r.Valor.Estado);
         Assert.Equal(EstadoOrden.Anulada, ordenes.Estados[id]);
         Assert.Equal((1, 1), (compensaciones.Servicios, compensaciones.Mecanicos));
         Assert.Contains(bitacora.Registros, x => x.Resultado == "Anulando");
         Assert.Contains(bitacora.Registros, x => x.Resultado == "Anulada");
+        Assert.All(bitacora.Registros, x =>
+        {
+            Assert.Equal(correlacionHttp, x.CorrelationId);
+            Assert.Equal(id, x.OrdenId);
+            Assert.Equal(Actor, x.Actor);
+        });
     }
 
     [Fact] public async Task AnularConFalloDeServiciosQuedaAnulandoYReintenta()

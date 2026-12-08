@@ -1,0 +1,9 @@
+@model AutoTallerPro.Frontend.Pages.Reportes.ReportePageModel
+<nav class="d-flex flex-wrap gap-2 my-3" aria-label="Exportar resultados">
+    <a class="btn btn-primary" asp-page="./Index" asp-page-handler="Exportar"
+       asp-all-route-data='Model.RutaExportacion("pdf")' target="_blank" rel="noopener">Ver PDF</a>
+    <a class="btn btn-outline-secondary" asp-page="./Index" asp-page-handler="Exportar"
+       asp-all-route-data='Model.RutaExportacion("pdf", true)'>Descargar PDF</a>
+    <a class="btn btn-outline-secondary" asp-page="./Index" asp-page-handler="Exportar"
+       asp-all-route-data='Model.RutaExportacion("xlsx", true)'>Exportar Excel</a>
+</nav>

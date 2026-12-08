@@ -66,10 +66,11 @@ def principal():
                 for archivo in sorted((RAIZ / 'microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Esquema').glob('*.sql')):
                     ejecutar(['docker', 'exec', '-i', nombre, 'sh', '-c', 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --default-character-set=utf8mb4 --protocol=TCP -h127.0.0.1 -uprueba "$MYSQL_DATABASE"'], input=archivo.read_text(encoding='utf-8'))
             if modulo == 'mongo':
-                esquema = (RAIZ / 'microservices/mecanicos/AutoTallerPro.Mecanicos.Infrastructure/Esquema/001_mecanicos.js').read_text(encoding='utf-8')
+                carpeta = RAIZ / 'microservices/mecanicos/AutoTallerPro.Mecanicos.Infrastructure/Esquema'
                 prefijo = f"db.getSiblingDB('admin').auth(process.env.MONGO_INITDB_ROOT_USERNAME, process.env.MONGO_INITDB_ROOT_PASSWORD); db = db.getSiblingDB('{base}');\n"
                 for _ in range(2):
-                    ejecutar(['docker', 'exec', nombre, 'mongosh', '--quiet', '--eval', prefijo + esquema])
+                    for archivo in sorted(carpeta.glob('*.js')):
+                        ejecutar(['docker', 'exec', nombre, 'mongosh', '--quiet', '--eval', prefijo + archivo.read_text(encoding='utf-8')])
         entorno['GRUPO1_POSTGRES'] = f'Host=127.0.0.1;Port={puertos["postgres"]};Database={base};Username=prueba;Password={clave}'
         entorno['GRUPO1_MYSQL'] = f'Server=127.0.0.1;Port={puertos["mysql"]};Database={base};User ID=prueba;Password={clave}'
         entorno['GRUPO1_MONGO'] = f'mongodb://prueba:{clave}@127.0.0.1:{puertos["mongo"]}/{base}?authSource=admin'

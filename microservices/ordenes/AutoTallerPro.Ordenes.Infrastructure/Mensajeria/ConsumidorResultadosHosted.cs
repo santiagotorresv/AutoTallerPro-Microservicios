@@ -40,6 +40,8 @@ public sealed class ConsumidorResultadosHosted(IOptions<OpcionesMensajeria> opci
                 await canal.QueueBindAsync(configuracion.Cola, configuracion.Exchange, configuracion.RoutingKeyServicios, cancellationToken: stoppingToken);
                 await canal.QueueBindAsync(configuracion.Cola, configuracion.Exchange, configuracion.RoutingKeyMecanicos, cancellationToken: stoppingToken);
                 await canal.QueueBindAsync(configuracion.Cola, configuracion.Exchange, configuracion.RoutingKeyClientesVehiculos, cancellationToken: stoppingToken);
+                await canal.QueueBindAsync(configuracion.Cola, configuracion.Exchange, configuracion.RoutingKeyClientes, cancellationToken: stoppingToken);
+                await canal.QueueBindAsync(configuracion.Cola, configuracion.Exchange, configuracion.RoutingKeyVehiculos, cancellationToken: stoppingToken);
                 await canal.BasicQosAsync(0, 1, false, stoppingToken);
                 var consumidor = new AsyncEventingBasicConsumer(canal);
                 consumidor.ReceivedAsync += (_, entrega) => ProcesarAsync(canal, entrega, stoppingToken);
@@ -89,27 +91,46 @@ public sealed class ConsumidorResultadosHosted(IOptions<OpcionesMensajeria> opci
         try { evento = JsonSerializer.Deserialize<EventoParticipante>(entrega.Body.Span, Json); }
         catch (JsonException) { return null; }
         if (evento?.Contexto is null || evento.Resultado is null || evento.EventoId == Guid.Empty || evento.Contexto.OrdenId == Guid.Empty
-            || evento.Version != 1 || evento.Contexto.CorrelationId == Guid.Empty
-            || !Enum.TryParse<OperacionPaso>(evento.Operacion, out var operacion))
+            || evento.Version != 1 || evento.Contexto.CorrelationId == Guid.Empty)
             return null;
 
         Participante participante;
-        if (entrega.RoutingKey.StartsWith("evt.servicios.", StringComparison.Ordinal)) participante = Participante.Servicios;
-        else if (entrega.RoutingKey.StartsWith("evt.mecanicos.", StringComparison.Ordinal)) participante = Participante.Mecanicos;
-        else if (entrega.RoutingKey.StartsWith("evt.clientes-vehiculos.", StringComparison.Ordinal)
-            && operacion == OperacionPaso.Validar && evento.Contexto.ValidacionId == evento.Contexto.OrdenId)
-            participante = Participante.ClientesVehiculos;
-        else return null;
+        OperacionPaso operacion;
+        if (Referencia(entrega.RoutingKey, evento) is { } referenciaValidada)
+        {
+            participante = referenciaValidada;
+            operacion = OperacionPaso.Validar;
+        }
+        else
+        {
+            if (entrega.RoutingKey.StartsWith("evt.servicios.", StringComparison.Ordinal)) participante = Participante.Servicios;
+            else if (entrega.RoutingKey.StartsWith("evt.mecanicos.", StringComparison.Ordinal)) participante = Participante.Mecanicos;
+            else return null;
+            if (!Enum.TryParse(evento.Operacion, out operacion)) return null;
+        }
 
         var referencia = participante switch
         {
-            Participante.ClientesVehiculos => evento.Contexto.ValidacionId,
+            Participante.ClientesVehiculos or Participante.Clientes or Participante.Vehiculos => evento.Contexto.ValidacionId,
             Participante.Servicios => evento.Contexto.ReservaId,
             _ => evento.Contexto.AsignacionId
         };
         var paso = new ResultadoPaso(participante, operacion, referencia, evento.Resultado.EsExitoso,
             evento.Resultado.Error?.Codigo, evento.Resultado.Error?.Mensaje);
         return (evento.EventoId, evento.Contexto.OrdenId, evento.Contexto.CorrelationId, paso);
+    }
+
+    private static Participante? Referencia(string ruta, EventoParticipante evento)
+    {
+        if (evento.Contexto!.ValidacionId != evento.Contexto.OrdenId) return null;
+        var sufijo = evento.Resultado!.EsExitoso ? "validado" : "rechazado";
+        return evento.Operacion switch
+        {
+            "Validar" when ruta == $"evt.clientes-vehiculos.{sufijo}" => Participante.ClientesVehiculos,
+            "ValidarCliente" when ruta == $"evt.clientes.{sufijo}" => Participante.Clientes,
+            "ValidarVehiculo" when ruta == $"evt.vehiculos.{sufijo}" => Participante.Vehiculos,
+            _ => null
+        };
     }
 
     private sealed record ErrorEvento(string? Codigo, string? Mensaje);

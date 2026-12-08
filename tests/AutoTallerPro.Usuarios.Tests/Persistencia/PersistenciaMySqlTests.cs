@@ -17,7 +17,10 @@ public sealed partial class PersistenciaMySqlTests(MySqlUsuariosAislado mysql) :
     public async Task Crear_DevuelveIdYPermiteConsultarPorIdEIdentidad()
     {
         using var alcance = mysql.Api.Services.CreateScope();
+        using var otroAlcance = mysql.Api.Services.CreateScope();
         var fichas = alcance.ServiceProvider.GetRequiredService<IFichasAdministrativas>();
+        Assert.Same(fichas, alcance.ServiceProvider.GetRequiredService<IConsultaFichasUsuarios>());
+        Assert.NotSame(fichas, otroAlcance.ServiceProvider.GetRequiredService<IFichasAdministrativas>());
         var identidad = IdentidadNueva();
 
         int id = await fichas.CrearAsync(identidad, Fecha, Actor);

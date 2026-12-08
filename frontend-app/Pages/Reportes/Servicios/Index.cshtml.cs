@@ -5,6 +5,11 @@ namespace AutoTallerPro.Frontend.Pages.Reportes.Servicios;
 public sealed class IndexModel(ClienteReportes cliente) : ReportePageModel
 {
     public ReporteR3? Reporte { get; private set; }
+    protected override string NombreExportacion => "resumen-servicios";
+
+    private protected override Task<RespuestaReporte<byte[]>> ExportarAsync(DateTimeOffset desde, DateTimeOffset hastaExclusiva,
+        string formato, CancellationToken ct)
+        => cliente.ExportarServiciosAsync(desde, hastaExclusiva, formato, ct);
 
     protected override async Task<HttpStatusCode> ConsultarAsync(DateTimeOffset desde, DateTimeOffset hastaExclusiva,
         CancellationToken cancelacion)

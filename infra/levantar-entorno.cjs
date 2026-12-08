@@ -58,7 +58,8 @@ const esquemas = [
     { modulo: 'Órdenes', servicio: 'postgres-ordenes', cliente: clientePostgres,
         archivos: ['microservices/ordenes/AutoTallerPro.Ordenes.Infrastructure/Esquema/001_ordenes.sql',
             'microservices/ordenes/AutoTallerPro.Ordenes.Infrastructure/Esquema/002_validacion_referencia.sql',
-            'microservices/ordenes/AutoTallerPro.Ordenes.Infrastructure/Esquema/003_auditoria_operaciones.sql'] },
+            'microservices/ordenes/AutoTallerPro.Ordenes.Infrastructure/Esquema/003_auditoria_operaciones.sql',
+            'microservices/ordenes/AutoTallerPro.Ordenes.Infrastructure/Esquema/004_referencias_separadas.sql'] },
     { modulo: 'Reportes', servicio: 'mysql-reportes', cliente: clienteMysql,
         archivos: ['infra/mysql/reportes/001_reportes.sql',
             'infra/mysql/reportes/002_recuperacion_inbox.sql',
@@ -212,9 +213,13 @@ async function guardarSecretos() {
     console.log(cambios ? 'Secretos de Keycloak guardados en .env: ' + cambios + '.' : 'Los secretos de .env ya coinciden con Keycloak.');
 }
 
+function usaBaseLocal(servicio) {
+    return !modoNube || !['postgres-clientes', 'mongo-mecanicos'].includes(servicio);
+}
+
 function aplicarEsquemas() {
     for (const { modulo, servicio, cliente, archivos } of esquemas) {
-        if (modoNube && ['postgres-clientes', 'mongo-mecanicos'].includes(servicio)) {
+        if (!usaBaseLocal(servicio)) {
             console.log(modulo + ': base en la nube; se conserva el esquema preparado previamente.');
             continue;
         }
@@ -227,7 +232,7 @@ function aplicarEsquemas() {
 
 function aplicarDatosDemo() {
     for (const { modulo, servicio, cliente, archivo } of datosDemo) {
-        if (modoNube && ['postgres-clientes', 'mongo-mecanicos'].includes(servicio)) continue;
+        if (!usaBaseLocal(servicio)) continue;
         enContenedor(servicio, cliente, { entrada: readFileSync(archivo), capturar: true });
         console.log(modulo + ': datos de ejemplo listos (' + archivo + ').');
     }
@@ -271,8 +276,9 @@ async function principal() {
             'El modo nube requiere las conexiones de Neon y Atlas en .env. Aplica antes los esquemas de Clientes/Vehículos 001–007 y de Mecánicos.');
     }
 
-    paso('2/7 Contenedores (compila y arranca; la primera vez tarda varios minutos)');
-    compose(['up', '-d', '--build', '--wait', '--wait-timeout', '300']);
+    paso('2/7 Bases de datos, RabbitMQ, Keycloak y Mailpit');
+    const bases = esquemas.map(esquema => esquema.servicio).filter(usaBaseLocal);
+    compose(['up', '-d', '--wait', '--wait-timeout', '300', ...bases, 'rabbitmq', 'keycloak', 'mailpit']);
 
     paso('3/7 Realm de Keycloak');
     await prepararRealm();
@@ -288,8 +294,8 @@ async function principal() {
     enContenedor('mysql-servicios', clienteMysql, { entrada: capacidadInicial, capturar: true });
     console.log('Servicios: capacidad inicial de 10 cupos para los servicios sin cupo configurado.');
 
-    paso('6/7 Aplicaciones con los secretos actualizados');
-    compose(['up', '-d', '--wait', '--wait-timeout', '300']);
+    paso('6/7 Compilación y arranque de aplicaciones con los esquemas y secretos preparados');
+    compose(['up', '-d', '--build', '--wait', '--wait-timeout', '300']);
     compose(['exec', '-T', 'ms-usuarios', 'dotnet', 'AutoTallerPro.Usuarios.Api.dll', '--verificar-mysql']);
     compose(['exec', '-T', 'ms-usuarios', 'dotnet', 'AutoTallerPro.Usuarios.Api.dll', '--verificar-keycloak-admin']);
 

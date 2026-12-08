@@ -29,7 +29,8 @@ public sealed class LecturasOrdenesPostgres(OrdenesPostgres ordenes) : IListadoO
             if (orden is null)
                 return ResultadoConsulta<DetalleOrden>.Fallo("orden.ausente", "No se encontró la orden.", TipoErrorConsulta.NoEncontrado);
             return ResultadoConsulta<DetalleOrden>.Exito(new(Cabecera(orden), orden.Lineas
-                .Select(x => new LineaOrden(x.Id, x.ServicioId, x.Cantidad, x.PrecioUnitario, x.Importe)).ToList()));
+                .Select(x => new LineaOrden(x.Id, x.ServicioId, x.Cantidad, x.PrecioUnitario, x.Importe,
+                    x.ServicioNombre, x.Categoria)).ToList()));
         }
         catch (Exception ex) when (ex is Npgsql.NpgsqlException or TimeoutException)
         {

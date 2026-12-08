@@ -1,4 +1,3 @@
-using AutoTallerPro.Usuarios.Application.Fabricas;
 using AutoTallerPro.Usuarios.Application.Identidad;
 using AutoTallerPro.Usuarios.Application.Persistencia;
 using AutoTallerPro.Usuarios.Domain;

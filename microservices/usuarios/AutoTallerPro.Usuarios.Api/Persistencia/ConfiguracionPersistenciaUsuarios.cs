@@ -1,5 +1,7 @@
 using AutoTallerPro.Usuarios.Application.Persistencia;
+using AutoTallerPro.Usuarios.Infrastructure.Persistencia;
 using AutoTallerPro.Usuarios.Infrastructure.Persistencia.MySql;
+using AutoTallerPro.Usuarios.Infrastructure.Persistencia.MySql.Fabricas;
 using MySqlConnector;
 
 namespace AutoTallerPro.Usuarios.Api.Persistencia;
@@ -22,12 +24,20 @@ internal static class ConfiguracionPersistenciaUsuarios
             };
             return new MySqlDataSourceBuilder(conexion.ConnectionString).Build();
         });
-        builder.Services.AddScoped<FichasAdministrativasMySql>();
+        AgregarRepositorio<FichasAdministrativasMySql, CreadorFichasAdministrativas>(builder.Services);
         builder.Services.AddScoped<IFichasAdministrativas>(s => s.GetRequiredService<FichasAdministrativasMySql>());
         builder.Services.AddScoped<IConsultaFichasUsuarios>(s => s.GetRequiredService<FichasAdministrativasMySql>());
-        builder.Services.AddScoped<IAuditoriaAdministrativa, AuditoriaAdministrativaMySql>();
-        builder.Services.AddScoped<IAltasUsuarios, AltasUsuariosMySql>();
-        builder.Services.AddScoped<IAdministracionUsuarios, AdministracionUsuariosMySql>();
+        AgregarRepositorio<IAuditoriaAdministrativa, CreadorAuditoriaAdministrativa>(builder.Services);
+        AgregarRepositorio<IAltasUsuarios, CreadorAltasUsuarios>(builder.Services);
+        AgregarRepositorio<IAdministracionUsuarios, CreadorAdministracionUsuarios>(builder.Services);
+    }
+
+    private static void AgregarRepositorio<TRepositorio, TCreador>(IServiceCollection servicios)
+        where TRepositorio : class
+        where TCreador : CreadorPadreRepositorio
+    {
+        servicios.AddScoped<TCreador>();
+        servicios.AddScoped<TRepositorio>(s => (TRepositorio)s.GetRequiredService<TCreador>().CrearRepositorio());
     }
 
     internal static async Task VerificarConexionAsync(IServiceProvider servicios)

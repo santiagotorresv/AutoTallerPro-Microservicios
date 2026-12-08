@@ -28,7 +28,7 @@ public sealed class CrearOrdenServicio(IRepositorioOrdenes ordenes, ICatalogosOr
 
         var orden = resultado.Valor;
         var registro = new RegistroBitacora(actor, "CrearOrden", "OrdenTrabajo", orden.Id, "Pendiente", null, solicitudId.ToString(), reloj.GetUtcNow());
-        if (!await ordenes.CrearAsync(orden, FabricaMensajes.ValidarReferencia(orden, solicitudId), registro, ct))
+        if (!await ordenes.CrearAsync(orden, FabricaMensajes.ValidarReferencia(FabricaMensajes.ValidarCliente, orden, solicitudId), registro, ct))
         {
             existente = await ordenes.ObtenerPorSolicitudAsync(solicitudId, actor, ct);
             return existente is null

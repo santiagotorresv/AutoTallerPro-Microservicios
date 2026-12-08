@@ -10,6 +10,9 @@ namespace AutoTallerPro.Frontend.Pages.Reportes;
 
 public sealed class ClienteReportes(HttpClient http, IHttpContextAccessor acceso, IConfiguration configuracion)
 {
+    internal const string TipoPdf = "application/pdf";
+    internal const string TipoExcel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
     internal Task<RespuestaReporte<FilaReporteR2[]>> ConsultarOrdenesAsync(DateTimeOffset desde, DateTimeOffset hastaExclusiva,
         string ordenar, bool descendente, CancellationToken cancelacion) =>
         ConsultarAsync<FilaReporteR2[]>("RutaR2", "api/reportes/ordenes", desde, hastaExclusiva,
@@ -18,6 +21,15 @@ public sealed class ClienteReportes(HttpClient http, IHttpContextAccessor acceso
     internal Task<RespuestaReporte<ReporteR3>> ConsultarServiciosAsync(DateTimeOffset desde, DateTimeOffset hastaExclusiva,
         CancellationToken cancelacion) =>
         ConsultarAsync<ReporteR3>("RutaR3", "api/reportes/resumen-servicios", desde, hastaExclusiva, new(), cancelacion);
+
+    internal Task<RespuestaReporte<byte[]>> ExportarOrdenesAsync(DateTimeOffset desde, DateTimeOffset hastaExclusiva,
+        string ordenar, bool descendente, string formato, CancellationToken ct)
+        => ExportarAsync("RutaR2", "api/reportes/ordenes", desde, hastaExclusiva,
+            new() { ["ordenar"] = ordenar, ["descendente"] = descendente ? "true" : "false" }, formato, ct);
+
+    internal Task<RespuestaReporte<byte[]>> ExportarServiciosAsync(DateTimeOffset desde, DateTimeOffset hastaExclusiva,
+        string formato, CancellationToken ct)
+        => ExportarAsync("RutaR3", "api/reportes/resumen-servicios", desde, hastaExclusiva, new(), formato, ct);
 
     internal async Task<RespuestaReporte<byte[]>> ObtenerComprobanteAsync(Guid id, CancellationToken cancelacion)
     {
@@ -41,9 +53,7 @@ public sealed class ClienteReportes(HttpClient http, IHttpContextAccessor acceso
         if (!EsRutaReporte(ruta))
             return new(HttpStatusCode.ServiceUnavailable, null);
 
-        parametros["desde"] = desde.ToString("O", CultureInfo.InvariantCulture);
-        parametros["hastaExclusiva"] = hastaExclusiva.ToString("O", CultureInfo.InvariantCulture);
-        using var respuesta = await EnviarAsync(QueryHelpers.AddQueryString(ruta, parametros), "application/json", cancelacion);
+        using var respuesta = await EnviarAsync(ConPeriodo(ruta, desde, hastaExclusiva, parametros), "application/json", cancelacion);
         if (respuesta.StatusCode != HttpStatusCode.OK) return new(respuesta.StatusCode, null);
 
         try
@@ -55,6 +65,34 @@ public sealed class ClienteReportes(HttpClient http, IHttpContextAccessor acceso
         {
             return new(HttpStatusCode.BadGateway, null);
         }
+    }
+
+    private async Task<RespuestaReporte<byte[]>> ExportarAsync(string clave, string rutaPredeterminada,
+        DateTimeOffset desde, DateTimeOffset hastaExclusiva, Dictionary<string, string?> parametros,
+        string formato, CancellationToken ct)
+    {
+        var ruta = configuracion[$"Reportes:{clave}"] ?? rutaPredeterminada;
+        if (!EsRutaReporte(ruta)) return new(HttpStatusCode.ServiceUnavailable, null);
+
+        var pdf = formato == "pdf";
+        var tipo = pdf ? TipoPdf : TipoExcel;
+        using var respuesta = await EnviarAsync(
+            ConPeriodo($"{ruta.TrimEnd('/')}/exportar/{formato}", desde, hastaExclusiva, parametros), tipo, ct);
+        if (respuesta.StatusCode != HttpStatusCode.OK) return new(respuesta.StatusCode, null);
+        if (!string.Equals(respuesta.Content.Headers.ContentType?.MediaType, tipo, StringComparison.OrdinalIgnoreCase))
+            return new(HttpStatusCode.BadGateway, null);
+
+        var bytes = await respuesta.Content.ReadAsByteArrayAsync(ct);
+        var firma = pdf ? "%PDF-"u8 : "PK\x03\x04"u8;
+        return bytes.AsSpan().StartsWith(firma) ? new(HttpStatusCode.OK, bytes) : new(HttpStatusCode.BadGateway, null);
+    }
+
+    private static string ConPeriodo(string ruta, DateTimeOffset desde, DateTimeOffset hastaExclusiva,
+        Dictionary<string, string?> parametros)
+    {
+        parametros["desde"] = desde.ToString("O", CultureInfo.InvariantCulture);
+        parametros["hastaExclusiva"] = hastaExclusiva.ToString("O", CultureInfo.InvariantCulture);
+        return QueryHelpers.AddQueryString(ruta, parametros);
     }
 
     private static bool EsRutaReporte(string ruta) =>

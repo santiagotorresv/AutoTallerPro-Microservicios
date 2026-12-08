@@ -156,7 +156,8 @@ public sealed class AsignacionMecanicoRepositorio(IMongoDatabase baseDatos) : IA
             .SetOnInsert(x => x.Operacion, evento.Operacion)
             .SetOnInsert(x => x.Evento, JsonSerializer.Serialize(evento, Json))
             .SetOnInsert(x => x.CreadoUtc, DateTime.UtcNow)
-            .SetOnInsert(x => x.DisponibleUtc, DateTime.UtcNow);
+            .SetOnInsert(x => x.DisponibleUtc, DateTime.UtcNow)
+            .SetOnInsert(x => x.Intentos, 0);
         await outbox.UpdateOneAsync(x => x.Id == id, alta, new UpdateOptions { IsUpsert = true }, ct);
     }
 

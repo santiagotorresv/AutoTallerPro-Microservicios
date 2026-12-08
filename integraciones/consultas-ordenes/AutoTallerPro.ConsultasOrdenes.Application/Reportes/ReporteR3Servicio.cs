@@ -12,19 +12,25 @@ public sealed class ReporteR3Servicio(OrigenReportes origen, ConsultaOrdenes aud
             if (!datos.EsExitoso) return ResultadoConsulta<ReporteR3>.Fallo(datos.Error!);
             try
             {
-                var categorias = datos.Valor.Ordenes.SelectMany(x => x.Lineas)
-                    .GroupBy(x => datos.Valor.Servicios[x.ServicioId].CategoriaId)
-                    .Select(g => new CategoriaResumen(g.Key, datos.Valor.Servicios[g.First().ServicioId].Categoria,
-                        g.Sum(x => (long)x.Cantidad), g.Sum(x => x.ImporteCapturado)))
-                    .OrderBy(x => x.Categoria, StringComparer.Ordinal).ThenBy(x => x.CategoriaId).ToArray();
+                var categorias = datos.Valor.SelectMany(x => x.Lineas)
+                    .GroupBy(x => x.Servicio.Categoria, StringComparer.Ordinal)
+                    .Select(Resumir)
+                    .OrderBy(x => x.Categoria, StringComparer.Ordinal).ToArray();
                 var total = categorias.Sum(x => x.Importe);
-                if (total != datos.Valor.Ordenes.Sum(x => x.Cabecera.Subtotal))
+                if (total != datos.Valor.Sum(x => x.Cabecera.Subtotal))
                     return ResultadoConsulta<ReporteR3>.Fallo("reporte.conciliacion", "El resumen no coincide con los importes de origen.", TipoErrorConsulta.ContratoInvalido);
-                return ResultadoConsulta<ReporteR3>.Exito(new(categorias, total, datos.Valor.Ordenes.Count));
+                return ResultadoConsulta<ReporteR3>.Exito(new(categorias, total, datos.Valor.Count));
             }
             catch (OverflowException)
             {
                 return ResultadoConsulta<ReporteR3>.Fallo("reporte.importe", "Los importes del reporte exceden el rango permitido.", TipoErrorConsulta.ContratoInvalido);
             }
         }, ct);
+
+    private static CategoriaResumen Resumir(IGrouping<string, LineaReporte> grupo)
+    {
+        var ids = grupo.Select(x => x.Servicio.CategoriaId).Where(x => x != Guid.Empty).Distinct().Take(2).ToArray();
+        return new(ids.Length == 1 ? ids[0] : Guid.Empty, grupo.Key,
+            grupo.Sum(x => (long)x.Captura.Cantidad), grupo.Sum(x => x.Captura.ImporteCapturado));
+    }
 }

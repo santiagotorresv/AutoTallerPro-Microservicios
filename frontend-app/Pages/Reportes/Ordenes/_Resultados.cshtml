@@ -1,5 +1,9 @@
 @using AutoTallerPro.Frontend.Pages.Ordenes
 @model AutoTallerPro.Frontend.Pages.Reportes.Ordenes.IndexModel
+@if (Model.Error is null)
+{
+    <partial name="../_Exportaciones" model="Model" />
+}
 @if (Model.Error is { } error)
 {
     <p class="alerta" role="alert">@error</p>

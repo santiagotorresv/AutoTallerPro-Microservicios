@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using AutoTallerPro.ConsultasOrdenes.Application.Modelos;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
@@ -151,16 +152,18 @@ public sealed partial class GatewayRazorTests
                 using var servidor = visual.CreateClient();
                 await VerificarNavegadorReportesAsync(servidor.BaseAddress!, modulo, doble.OrdenId);
             }
-        }, builder =>
+        }, builder => ConfigurarDobleReportes(builder, doble));
+    }
+
+    private static void ConfigurarDobleReportes(IWebHostBuilder builder, GatewayReportesDoble doble)
+    {
+        builder.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            builder.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Reportes:RutaR2"] = "api/reportes/r2",
-                ["Reportes:RutaR3"] = "api/reportes/r3",
-                ["Reportes:ComprobantesHabilitados"] = "true"
-            }));
-            builder.ConfigureTestServices(s => s.AddHttpClient<ClienteReportes>().ConfigurePrimaryHttpMessageHandler(() => doble));
-        });
+            ["Reportes:RutaR2"] = "api/reportes/r2",
+            ["Reportes:RutaR3"] = "api/reportes/r3",
+            ["Reportes:ComprobantesHabilitados"] = "true"
+        }));
+        builder.ConfigureTestServices(s => s.AddHttpClient<ClienteReportes>().ConfigurePrimaryHttpMessageHandler(() => doble));
     }
 
     private static async Task VerificarNavegadorReportesAsync(Uri url, string modulo, Guid ordenId)
@@ -177,6 +180,55 @@ public sealed partial class GatewayRazorTests
         var errores = proceso.StandardError.ReadToEndAsync();
         await proceso.WaitForExitAsync();
         Assert.True(proceso.ExitCode == 0, await errores);
+    }
+
+    [Fact]
+    public async Task RazorExportaConLosFiltrosAplicadosYConservaLosPermisos()
+    {
+        using var doble = new GatewayReportesDoble();
+        await ConCatalogosAsync(async (_, frontend) =>
+        {
+            frontend.ClientOptions.AllowAutoRedirect = false;
+            using var admin = frontend.CreateClient();
+            using var recepcion = frontend.CreateClient();
+            recepcion.DefaultRequestHeaders.Add("X-Prueba-Rol", "Recepcionista");
+            foreach (var (pagina, ruta, archivo) in new[]
+            {
+                ("Ordenes", "r2", "reporte-ordenes"),
+                ("Servicios", "r3", "resumen-servicios")
+            })
+            {
+                var filtros = $"{PeriodoReportes}&Ordenar=total&Descendente=false";
+                var html = WebUtility.HtmlDecode(await admin.GetStringAsync($"/Reportes/{pagina}?handler=Resultados&{filtros}"));
+                Assert.Contains("Ver PDF", html);
+                Assert.Contains("Exportar Excel", html);
+                Assert.Contains("Desde=2026-12-01", html);
+                Assert.Contains("Hasta=2026-12-05", html);
+                if (pagina == "Ordenes") Assert.Contains("Ordenar=total", html);
+
+                var exportacion = $"/Reportes/{pagina}?handler=Exportar&{filtros}";
+                Assert.Equal(HttpStatusCode.Forbidden, (await recepcion.GetAsync(exportacion + "&formato=pdf")).StatusCode);
+                using var vista = await admin.GetAsync(exportacion + "&formato=pdf");
+                Assert.Equal(HttpStatusCode.OK, vista.StatusCode);
+                Assert.Null(vista.Content.Headers.ContentDisposition);
+                Assert.Equal(GatewayReportesDoble.Pdf, await vista.Content.ReadAsByteArrayAsync());
+                Assert.Equal($"/api/reportes/{ruta}/exportar/pdf", doble.UltimaRuta.AbsolutePath);
+                Assert.Contains("2026-12-06", doble.UltimaRuta.Query);
+                using var pdf = await admin.GetAsync(exportacion + "&formato=pdf&descargar=true");
+                Assert.Equal($"{archivo}.pdf", pdf.Content.Headers.ContentDisposition?.FileNameStar);
+                using var excel = await admin.GetAsync(exportacion + "&formato=xlsx");
+                Assert.Equal($"{archivo}.xlsx", excel.Content.Headers.ContentDisposition?.FileNameStar);
+                Assert.Equal($"/api/reportes/{ruta}/exportar/xlsx", doble.UltimaRuta.AbsolutePath);
+                if (pagina == "Ordenes")
+                {
+                    Assert.Contains("ordenar=total", doble.UltimaRuta.Query);
+                    Assert.Contains("descendente=false", doble.UltimaRuta.Query);
+                }
+            }
+            doble.PdfInvalido = true;
+            Assert.Equal(HttpStatusCode.BadGateway, (await admin.GetAsync(
+                $"/Reportes/Ordenes?handler=Exportar&{PeriodoReportes}&formato=pdf")).StatusCode);
+        }, builder => ConfigurarDobleReportes(builder, doble));
     }
 
     private sealed class GatewayReportesDoble : HttpMessageHandler
@@ -212,6 +264,16 @@ public sealed partial class GatewayRazorTests
 
         private HttpResponseMessage Responder()
         {
+            if (UltimaRuta.AbsolutePath.Contains("/exportar/", StringComparison.Ordinal))
+            {
+                var esPdf = UltimaRuta.AbsolutePath.EndsWith("/pdf", StringComparison.Ordinal);
+                var bytes = esPdf ? (PdfInvalido ? "inválido"u8.ToArray() : Pdf) : "PK\x03\x04 prueba"u8.ToArray();
+                var contenido = new ByteArrayContent(bytes);
+                contenido.Headers.ContentType = new(esPdf ? "application/pdf" :
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+                return new(HttpStatusCode.OK) { Content = contenido };
+            }
+
             if (UltimaRuta.AbsolutePath == $"/api/reportes/comprobantes/{OrdenId:D}")
             {
                 if (EstadoPdf != HttpStatusCode.OK) return new(EstadoPdf);

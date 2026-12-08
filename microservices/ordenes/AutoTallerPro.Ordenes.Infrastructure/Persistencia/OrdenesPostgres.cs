@@ -161,7 +161,7 @@ public sealed class OrdenesPostgres(Conexion conexiones) : IRepositorioOrdenes
 
         var lineas = new Dictionary<Guid, List<DetalleOrdenTrabajo>>();
         await using (var lector = await Sql.Comando(conexion, """
-            SELECT id, orden_id, servicio_id, servicio_nombre, categoria, cantidad, precio_unitario
+            SELECT id, orden_id, servicio_id, servicio_nombre, categoria, cantidad, precio_unitario, importe
             FROM detalle_orden_trabajo WHERE orden_id = ANY(@ids) ORDER BY servicio_nombre, id
             """, ("ids", cabeceras.Select(x => x.Id).ToArray())).ExecuteReaderAsync(ct))
             while (await lector.ReadAsync(ct))
@@ -169,7 +169,7 @@ public sealed class OrdenesPostgres(Conexion conexiones) : IRepositorioOrdenes
                 var orden = (Guid)lector["orden_id"];
                 if (!lineas.TryGetValue(orden, out var lista)) lineas[orden] = lista = [];
                 lista.Add(new((Guid)lector["id"], (Guid)lector["servicio_id"], (string)lector["servicio_nombre"], Sql.Texto(lector, "categoria"),
-                    (int)lector["cantidad"], (decimal)lector["precio_unitario"]));
+                    (int)lector["cantidad"], (decimal)lector["precio_unitario"], (decimal)lector["importe"]));
             }
         return cabeceras.Select(x => x.Orden(lineas.GetValueOrDefault(x.Id) ?? [])).ToList();
     }
@@ -189,9 +189,10 @@ public sealed class OrdenesPostgres(Conexion conexiones) : IRepositorioOrdenes
             var creador = Sql.Actor(l, "creador")!; var fechaCreacion = Sql.Fecha(l, "fecha_creacion");
             var fechaActualizacion = Sql.Fecha(l, "fecha_actualizacion"); var anulador = Sql.Actor(l, "anulador");
             var fechaAnulacion = Sql.FechaOpcional(l, "fecha_anulacion");
+            var totales = new TotalesOrdenTrabajo((decimal)l["subtotal"], (decimal)l["impuesto"], (decimal)l["total"]);
             return new(id, lineas => OrdenTrabajo.Restaurar(id, solicitud, cliente, clienteNombre, vehiculo, placa, mecanico, mecanicoNombre,
                 lineas, estado, paso, motivo, reserva, asignacion, servicios, mecanicoLiberado, correlacion, creador, fechaCreacion,
-                fechaActualizacion, anulador, fechaAnulacion, reintentos));
+                fechaActualizacion, anulador, fechaAnulacion, reintentos, totales));
         }
     }
 }

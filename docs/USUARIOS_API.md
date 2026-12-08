@@ -289,21 +289,24 @@ adaptador los convierte en `429` y `Retry-After`.
   administración, comprueba al actor, normaliza la solicitud, compara
   la clave y su huella, comprueba la cuenta y coordina el registro de
   intentos y rechazos. Conserva el bloqueo hasta que termina la ejecución.
-- **Factory Method.** En `Application/Fabricas/`,
-  [CreadorOperacionUsuario.cs](../microservices/usuarios/AutoTallerPro.Usuarios.Application/Fabricas/CreadorOperacionUsuario.cs)
-  define `CrearOperacion`. [CreadorCambiosCuenta.cs](../microservices/usuarios/AutoTallerPro.Usuarios.Application/Fabricas/CreadorCambiosCuenta.cs)
-  construye un [AdministracionUsuariosServicio](../microservices/usuarios/AutoTallerPro.Usuarios.Application/Servicios/AdministracionUsuariosServicio.cs)
-  para planificar y aplicar cambios de correo, rol, habilitación y sesiones.
-  [CreadorReenvioInvitacion.cs](../microservices/usuarios/AutoTallerPro.Usuarios.Application/Fabricas/CreadorReenvioInvitacion.cs)
-  crea un `ReenvioInvitacion`, que calcula las acciones pendientes,
-  comprueba el intervalo, reserva el envío y registra su resultado.
-  Ambos son productos de `EjecucionOperacionUsuario`.
+- **Factory Method.** En `Infrastructure/Persistencia/MySql/Fabricas/`,
+  [CreadorPadreRepositorio.cs](../microservices/usuarios/AutoTallerPro.Usuarios.Infrastructure/Persistencia/MySql/Fabricas/CreadorPadreRepositorio.cs)
+  declara el método abstracto `CrearRepositorio()`, que devuelve
+  [IRepository](../microservices/usuarios/AutoTallerPro.Usuarios.Infrastructure/Persistencia/IRepository.cs).
+  Cada creador concreto sobrescribe el método y construye su producto MySQL.
+
+  | Creador concreto | Repositorio concreto |
+  | --- | --- |
+  | [CreadorFichasAdministrativas](../microservices/usuarios/AutoTallerPro.Usuarios.Infrastructure/Persistencia/MySql/Fabricas/CreadorFichasAdministrativas.cs) | `FichasAdministrativasMySql` |
+  | [CreadorAuditoriaAdministrativa](../microservices/usuarios/AutoTallerPro.Usuarios.Infrastructure/Persistencia/MySql/Fabricas/CreadorAuditoriaAdministrativa.cs) | `AuditoriaAdministrativaMySql` |
+  | [CreadorAltasUsuarios](../microservices/usuarios/AutoTallerPro.Usuarios.Infrastructure/Persistencia/MySql/Fabricas/CreadorAltasUsuarios.cs) | `AltasUsuariosMySql` |
+  | [CreadorAdministracionUsuarios](../microservices/usuarios/AutoTallerPro.Usuarios.Infrastructure/Persistencia/MySql/Fabricas/CreadorAdministracionUsuarios.cs) | `AdministracionUsuariosMySql` |
 
 Al recibir `POST /api/usuarios/usuarios/42/reenviar-invitacion`, el Adapter
 HTTP convierte el JWT, el ID y la clave en una llamada a la fachada.
-La fachada comprueba el intento y usa el creador de reenvío. El producto
+La fachada comprueba el intento y ejecuta `ReenvioInvitacion`. El servicio
 aplica su flujo y devuelve un Result. Si se cumplió el intervalo y
-Keycloak acepta el envío, el Adapter responde `204`. Si el producto
+Keycloak acepta el envío, el Adapter responde `204`. Si el servicio
 devuelve `IntervaloInvitacion`, responde `429` con `Retry-After`.
 Una repetición de un intento cerrado devuelve su resultado registrado.
 
@@ -316,15 +319,13 @@ entrada breve. Utiliza la autenticación, las invitaciones y los puertos
 vigentes de P4. El autorregistro, el hash de contraseñas, los tokens
 propios y el envío de correo del sistema anterior quedaron fuera.
 
-La forma del Factory Method sigue `CreadorRepositorio<T>` y
-`CreadorPuerto<TPuerto>` de Órdenes. Allí el método abstracto
-`CrearRepositorio` permite que cada creador elija su repositorio.
-Usuarios tenía `DatabaseConnectionFactory` y su implementación
-`MySqlConnectionFactory`, que creaba conexiones para sus repositorios.
-En P4, los creadores eligen entre dos ejecuciones con reglas y pasos
-distintos. Los repositorios actuales siguen recibiendo sus dependencias
-desde la composición existente, incluida la conexión gestionada por
-`MySqlDataSource`.
+[ConfiguracionPersistenciaUsuarios.cs](../microservices/usuarios/AutoTallerPro.Usuarios.Api/Persistencia/ConfiguracionPersistenciaUsuarios.cs)
+invoca `CrearRepositorio()` cuando la inyección de dependencias resuelve el
+repositorio para una solicitud. `IRepository` identifica el producto padre
+y las operaciones se mantienen en los puertos de Application. Los puertos
+`IFichasAdministrativas` e `IConsultaFichasUsuarios` comparten la misma
+instancia por solicitud. Los creadores reciben el `MySqlDataSource`
+configurado por la API y la fachada sigue consumiendo los puertos existentes.
 
 ## Primer acceso y aprovisionamiento
 

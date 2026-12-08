@@ -46,7 +46,12 @@ public sealed class ValidacionesReferenciaPostgres(Conexion conexiones) : IValid
             """, ("mensaje", solicitud.MessageId), ("orden", solicitud.OrdenId), ("cliente", solicitud.ClienteId),
             ("vehiculo", solicitud.VehiculoId), ("correlacion", solicitud.CorrelationId),
             ("emisor", solicitud.Actor.Emisor), ("sujeto", solicitud.Actor.Sujeto),
-            ("resultado", evento.Resultado.EsExitoso ? "ReferenciaValidada" : evento.Resultado.Error!.Codigo),
+            ("resultado", evento.Resultado.EsExitoso ? evento.Operacion switch
+            {
+                nameof(OperacionValidacion.ValidarCliente) => "ClienteValidado",
+                nameof(OperacionValidacion.ValidarVehiculo) => "VehiculoValidado",
+                _ => "ReferenciaValidada"
+            } : evento.Resultado.Error!.Codigo),
             ("fecha", evento.OcurridoEn.UtcDateTime));
         auditoria.Transaction = t;
         await auditoria.ExecuteNonQueryAsync(ct);

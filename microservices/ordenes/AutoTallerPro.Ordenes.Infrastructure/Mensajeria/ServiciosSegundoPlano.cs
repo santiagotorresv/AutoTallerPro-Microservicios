@@ -8,7 +8,7 @@ namespace AutoTallerPro.Ordenes.Infrastructure.Mensajeria;
 
 // Publica en RabbitMQ lo que quedó en el outbox (entrega al menos una vez).
 public sealed class DespachadorOutboxHosted(IOptions<OpcionesMensajeria> opciones, OutboxOrdenesPostgres outbox, PublicadorRabbitMq publicador,
-    ILogger<DespachadorOutboxHosted> registro) : BackgroundService
+    EsquemaOrdenes esquema, ILogger<DespachadorOutboxHosted> registro) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -22,6 +22,7 @@ public sealed class DespachadorOutboxHosted(IOptions<OpcionesMensajeria> opcione
             var publicados = 0;
             try
             {
+                await esquema.EsperarAsync(stoppingToken);
                 foreach (var mensaje in await outbox.PendientesAsync(20, stoppingToken))
                 {
                     try
@@ -51,7 +52,8 @@ public sealed class DespachadorOutboxHosted(IOptions<OpcionesMensajeria> opcione
 }
 
 // Revisa cada 30 segundos las órdenes sin respuesta (Timeout y Retry de la saga).
-public sealed class ReconciliadorHosted(IOptions<OpcionesMensajeria> opciones, IServiceScopeFactory alcances, ILogger<ReconciliadorHosted> registro)
+public sealed class ReconciliadorHosted(IOptions<OpcionesMensajeria> opciones, IServiceScopeFactory alcances,
+    EsquemaOrdenes esquema, ILogger<ReconciliadorHosted> registro)
     : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -62,6 +64,7 @@ public sealed class ReconciliadorHosted(IOptions<OpcionesMensajeria> opciones, I
             try
             {
                 await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken);
+                await esquema.EsperarAsync(stoppingToken);
                 using var alcance = alcances.CreateScope();
                 var revisadas = await alcance.ServiceProvider.GetRequiredService<ReconciliadorSaga>().RevisarAsync(stoppingToken);
                 if (revisadas > 0) registro.LogInformation("Reconciliador de la saga: {Cantidad} órdenes reintentadas.", revisadas);

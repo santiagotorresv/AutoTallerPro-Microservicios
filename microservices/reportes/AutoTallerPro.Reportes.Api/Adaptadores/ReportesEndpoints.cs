@@ -3,6 +3,7 @@ using AutoTallerPro.ConsultasOrdenes.Application.Reportes;
 using AutoTallerPro.ConsultasOrdenes.Application.Resultados;
 using AutoTallerPro.Reportes.Api.Seguridad;
 using AutoTallerPro.Reportes.Application.CasosDeUso;
+using AutoTallerPro.Reportes.Application.Puertos;
 
 namespace AutoTallerPro.Reportes.Api.Adaptadores;
 
@@ -15,6 +16,10 @@ internal static class ReportesEndpoints
         consultas.MapGet("/r2", OrdenesAsync);
         consultas.MapGet("/resumen-servicios", ServiciosAsync);
         consultas.MapGet("/r3", ServiciosAsync);
+        consultas.MapGet("/ordenes/exportar/{formato}", ExportarOrdenesAsync);
+        consultas.MapGet("/r2/exportar/{formato}", ExportarOrdenesAsync);
+        consultas.MapGet("/resumen-servicios/exportar/{formato}", ExportarServiciosAsync);
+        consultas.MapGet("/r3/exportar/{formato}", ExportarServiciosAsync);
 
         app.MapGroup("/api/reportes/comprobantes")
             .RequireAuthorization(AutenticacionReportes.PersonalAutorizado)
@@ -38,6 +43,41 @@ internal static class ReportesEndpoints
         return contexto.EsExitoso
             ? Responder(await servicio.GenerarAsync(contexto.Valor, new(desde, hastaExclusiva), ct))
             : Responder(contexto);
+    }
+
+    private static Task<IResult> ExportarOrdenesAsync(string formato, DateTimeOffset desde, DateTimeOffset hastaExclusiva,
+        string? ordenar, bool? descendente, HttpContext http, ReporteR2Servicio servicio, IExportadorReportes exportador,
+        CancellationToken ct)
+    {
+        var criterio = ordenar ?? "fecha";
+        var inverso = descendente ?? false;
+        return ExportarAsync(formato, http, new(desde, hastaExclusiva), "reporte-ordenes",
+            (contexto, filtro) => servicio.GenerarAsync(contexto, filtro, criterio, inverso, ct),
+            (filas, datos) => exportador.Ordenes(filas, criterio, inverso, datos));
+    }
+
+    private static Task<IResult> ExportarServiciosAsync(string formato, DateTimeOffset desde, DateTimeOffset hastaExclusiva,
+        HttpContext http, ReporteR3Servicio servicio, IExportadorReportes exportador, CancellationToken ct)
+        => ExportarAsync(formato, http, new(desde, hastaExclusiva), "resumen-servicios",
+            (contexto, filtro) => servicio.GenerarAsync(contexto, filtro, ct), exportador.Servicios);
+
+    private static async Task<IResult> ExportarAsync<T>(string formato, HttpContext http, FiltroReporte filtro, string nombre,
+        Func<ContextoConsulta, FiltroReporte, Task<ResultadoConsulta<T>>> consultar, Func<T, DatosExportacion, byte[]> generar)
+    {
+        if (formato is not ("pdf" or "xlsx"))
+            return Results.Problem(statusCode: 400, title: "El formato debe ser pdf o xlsx.");
+
+        var contexto = Contexto(http);
+        if (!contexto.EsExitoso) return Responder(contexto);
+        http.Response.Headers.CacheControl = "no-store";
+        var reporte = await consultar(contexto.Valor, filtro);
+        if (!reporte.EsExitoso) return Responder(reporte);
+
+        var pdf = formato == "pdf";
+        var usuario = http.User.FindFirst("preferred_username")?.Value ?? contexto.Valor.Actor.Sujeto;
+        var datos = new DatosExportacion(filtro, usuario, pdf ? FormatoReporte.Pdf : FormatoReporte.Xlsx);
+        var tipo = pdf ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        return Results.File(generar(reporte.Valor, datos), tipo, $"{nombre}.{formato}");
     }
 
     private static async Task<IResult> ComprobanteAsync(Guid ordenId, HttpContext http,
