@@ -6,8 +6,8 @@
         <label asp-for="ClienteId">Cliente <span class="campo-obligatorio" aria-hidden="true">*</span></label>
         <select asp-for="ClienteId" class="service-input">
             <option value="">Selecciona un cliente</option>
-            @foreach (var opcion in opciones.Where(x => x.Activo || x.Id == Model.ClienteId))
-            { <option value="@opcion.Id">@opcion.Nombre — CI: @opcion.Documento</option> }
+            @foreach (var opcion in opciones.Where(x => x.Activo || x.Id == Model.ClienteId).OrderBy(x => x.Nombre, Alfabetico.Comparador))
+            { <option value="@opcion.Id">@opcion.Nombre — CI/NIT: @opcion.Documento</option> }
         </select>
         <span asp-validation-for="ClienteId" class="service-validation"></span>
         @if (!opciones.Any(x => x.Activo)) { <small>No hay clientes registrados. Registra uno para poder guardar el vehículo.</small> }

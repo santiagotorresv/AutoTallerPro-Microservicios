@@ -6,7 +6,7 @@
         <label asp-for="CategoriaServicioId">Categoría <span class="campo-obligatorio" aria-hidden="true">*</span></label>
         <select asp-for="CategoriaServicioId" class="service-input">
             <option value="">Selecciona una categoría</option>
-            @foreach (var opcion in opciones.Where(x => x.Activo || x.Id == Model.CategoriaServicioId))
+            @foreach (var opcion in opciones.Where(x => x.Activo || x.Id == Model.CategoriaServicioId).OrderBy(x => x.Nombre, Alfabetico.Comparador))
             { <option value="@opcion.Id">@opcion.Nombre</option> }
         </select>
         <span asp-validation-for="CategoriaServicioId" class="service-validation"></span>
