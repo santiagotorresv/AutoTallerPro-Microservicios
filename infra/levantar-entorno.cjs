@@ -30,6 +30,10 @@ const clientePostgres = 'PGPASSWORD="$POSTGRES_PASSWORD" exec psql -v ON_ERROR_S
 const clienteMongo = 'archivo=/tmp/esquema-$$.js; cat > "$archivo"; mongosh --quiet --norc --host 127.0.0.1 '
     + '--username "$MONGO_APP_USERNAME" --password "$MONGO_APP_PASSWORD" '
     + '--authenticationDatabase "$MONGO_INITDB_DATABASE" "$MONGO_INITDB_DATABASE" "$archivo"; rm -f "$archivo"';
+// Los esquemas cambian validadores (collMod), que el usuario de la aplicación no puede ejecutar.
+const esquemaMongo = 'archivo=/tmp/esquema-$$.js; cat > "$archivo"; mongosh --quiet --norc --host 127.0.0.1 '
+    + '--username "$MONGO_INITDB_ROOT_USERNAME" --password "$MONGO_INITDB_ROOT_PASSWORD" '
+    + '--authenticationDatabase admin "$MONGO_INITDB_DATABASE" "$archivo"; rm -f "$archivo"';
 
 const esquemas = [
     { modulo: 'Usuarios', servicio: 'mysql-usuarios', cliente: clienteMysql,
@@ -51,7 +55,7 @@ const esquemas = [
             'microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Esquema/003_identidad_auditoria_servicios.sql',
             'microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Esquema/004_reservas_servicios.sql',
             'microservices/servicios/AutoTallerPro.Servicios.Infrastructure/Esquema/005_auditoria_operaciones.sql'] },
-    { modulo: 'Mecánicos', servicio: 'mongo-mecanicos', cliente: clienteMongo,
+    { modulo: 'Mecánicos', servicio: 'mongo-mecanicos', cliente: esquemaMongo,
         archivos: ['microservices/mecanicos/AutoTallerPro.Mecanicos.Infrastructure/Esquema/001_mecanicos.js',
             'microservices/mecanicos/AutoTallerPro.Mecanicos.Infrastructure/Esquema/002_asignaciones_mecanico.js',
             'microservices/mecanicos/AutoTallerPro.Mecanicos.Infrastructure/Esquema/003_auditoria_operaciones.js',
