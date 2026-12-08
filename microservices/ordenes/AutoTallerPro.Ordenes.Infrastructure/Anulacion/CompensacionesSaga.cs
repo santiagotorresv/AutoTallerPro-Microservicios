@@ -1,36 +1,35 @@
 using AutoTallerPro.AnulacionOrdenes.Application.Puertos;
 using AutoTallerPro.Ordenes.Application.CasosDeUso;
 using AutoTallerPro.Ordenes.Application.Modelos;
+using AutoTallerPro.Ordenes.Application.Puertos;
 using AutoTallerPro.Ordenes.Domain;
-using AutoTallerPro.Ordenes.Infrastructure.Persistencia;
 namespace AutoTallerPro.Ordenes.Infrastructure.Anulacion;
 
 // Adapter del puerto de P3: deja el comando de liberación en el outbox y espera unos segundos a que
 // el consumidor registre la confirmación del participante. Si no llega a tiempo, la orden sigue en
 // Anulando y el consumidor o el reconciliador terminan el cierre cuando llegue la respuesta.
-public sealed class CompensacionesSaga(OrdenesPostgres ordenes, TimeProvider reloj) : ICompensacionesSaga
+public sealed class CompensacionesSaga(IRepositorioOrdenes ordenes, TimeProvider reloj) : ICompensacionesSaga
 {
     private static readonly TimeSpan Espera = TimeSpan.FromSeconds(6);
 
     public Task<ConfirmacionLiberacion> LiberarServiciosAsync(Guid ordenId, Guid? reservaId, string correlationId, CancellationToken ct)
-        => LiberarAsync(ordenId, Participante.Servicios, correlationId, ct);
+        => LiberarAsync(ordenId, Participante.Servicios, ct);
 
     public Task<ConfirmacionLiberacion> LiberarMecanicosAsync(Guid ordenId, Guid? asignacionId, string correlationId, CancellationToken ct)
-        => LiberarAsync(ordenId, Participante.Mecanicos, correlationId, ct);
+        => LiberarAsync(ordenId, Participante.Mecanicos, ct);
 
-    private async Task<ConfirmacionLiberacion> LiberarAsync(Guid ordenId, Participante participante, string correlationId, CancellationToken ct)
+    private async Task<ConfirmacionLiberacion> LiberarAsync(Guid ordenId, Participante participante, CancellationToken ct)
     {
         var recurso = participante == Participante.Servicios ? "servicios" : "mecanicos";
         var orden = await ordenes.ObtenerAsync(ordenId, ct);
         if (orden is null) return new(recurso, ordenId, false, "orden.ausente", "No se encontró la orden.");
         if (Liberado(orden, participante)) return new(recurso, Referencia(orden, participante), true);
 
-        var correlacion = Guid.TryParse(correlationId, out var id) ? id : orden.CorrelationId;
         var accion = participante == Participante.Servicios ? AccionSaga.LiberarServicios : AccionSaga.LiberarMecanico;
         var ahora = reloj.GetUtcNow();
-        var mensaje = FabricaMensajes.Crear(accion, orden, correlacion, ahora);
+        var mensaje = FabricaMensajes.Crear(accion, orden, orden.CorrelationId, ahora);
         await ordenes.EncolarAsync(ordenId, [mensaje], new RegistroBitacora(FabricaMensajes.ActorDe(orden), "Saga.Compensar",
-            "OrdenTrabajo", ordenId, $"Solicitado:{mensaje.RoutingKey}", null, correlacion.ToString(), ahora), ct);
+            "OrdenTrabajo", ordenId, $"Solicitado:{mensaje.RoutingKey}", null, mensaje.CorrelationId.ToString("D"), ahora), ct);
 
         var limite = reloj.GetUtcNow() + Espera;
         while (reloj.GetUtcNow() < limite)

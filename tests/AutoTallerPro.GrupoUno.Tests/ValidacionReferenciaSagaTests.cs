@@ -56,6 +56,25 @@ public sealed class ValidacionReferenciaSagaTests
     }
 
     [Fact]
+    public async Task LosDosParticipantesValidanSoloSuEntidadYNoCompartenLaIdentidadDelMensaje()
+    {
+        var p = new Prueba();
+        p.Vehiculos.Datos.Clear();
+        var cliente = (await p.Servicio.ProcesarAsync(p.Solicitud, default, OperacionValidacion.ValidarCliente)).Valor;
+        Assert.Equal("evt.clientes.validado", cliente.Ruta);
+        Assert.Equal("mensaje.reutilizado", (await p.Servicio.ProcesarAsync(p.Solicitud, default,
+            OperacionValidacion.ValidarVehiculo)).Error!.Codigo);
+
+        p.Clientes.Datos.Clear();
+        p.Vehiculos.Datos[p.Vehiculo.Id] = p.Vehiculo;
+        var comandoVehiculo = p.Solicitud with { MessageId = Guid.NewGuid() };
+        var vehiculo = (await p.Servicio.ProcesarAsync(comandoVehiculo, default, OperacionValidacion.ValidarVehiculo)).Valor;
+        Assert.Equal("evt.vehiculos.validado", vehiculo.Ruta);
+        Assert.Equal(cliente.Contexto, vehiculo.Contexto);
+        Assert.Equal(2, p.Mensajes.Escrituras);
+    }
+
+    [Fact]
     public async Task ReutilizarMessageIdConOtroVehiculoOActorEsConflicto()
     {
         var p = new Prueba();

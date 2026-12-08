@@ -4,7 +4,7 @@ using MySqlConnector;
 
 namespace AutoTallerPro.Usuarios.Infrastructure.Persistencia.MySql;
 
-public sealed class AuditoriaAdministrativaMySql(MySqlDataSource origen) : IAuditoriaAdministrativa
+public sealed class AuditoriaAdministrativaMySql(MySqlDataSource origen) : IAuditoriaAdministrativa, IRepository
 {
     public async Task<long> RegistrarAsync(RegistroAuditoria registro, CancellationToken cancellationToken = default)
     {

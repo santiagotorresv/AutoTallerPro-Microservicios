@@ -11,6 +11,8 @@ public sealed class OpcionesMensajeria
     public string Exchange { get; set; } = "saga.autotaller";
     public string Cola { get; set; } = "ordenes.queue";
     public string RoutingKeyClientesVehiculos { get; set; } = "evt.clientes-vehiculos.*";
+    public string RoutingKeyClientes { get; set; } = "evt.clientes.*";
+    public string RoutingKeyVehiculos { get; set; } = "evt.vehiculos.*";
     public string RoutingKeyServicios { get; set; } = "evt.servicios.*";
     public string RoutingKeyMecanicos { get; set; } = "evt.mecanicos.*";
 }

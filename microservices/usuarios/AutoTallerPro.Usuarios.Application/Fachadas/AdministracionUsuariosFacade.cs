@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
-using AutoTallerPro.Usuarios.Application.Fabricas;
 using AutoTallerPro.Usuarios.Application.Identidad;
 using AutoTallerPro.Usuarios.Application.Persistencia;
 using AutoTallerPro.Usuarios.Application.Servicios;
@@ -16,24 +15,22 @@ public sealed class AdministracionUsuariosFacade(IIdentidadesKeycloak identidade
     IAuditoriaAdministrativa auditoria, IAdministracionUsuarios administracion, TimeProvider reloj)
 {
     private const string GrupoAdministrado = "/usuarios-administrados";
-    private static readonly CreadorOperacionUsuario CambiosCuenta = new CreadorCambiosCuenta();
-    private static readonly CreadorOperacionUsuario ReenvioInvitacion = new CreadorReenvioInvitacion();
 
     public Task<Resultado> EditarAsync(IdentidadKeycloak actor, int id, Guid clave, EdicionUsuario edicion,
         CancellationToken cancellationToken) =>
-        EjecutarAsync(actor, id, clave, TipoAdministracion.Editar, edicion, CambiosCuenta, cancellationToken);
+        EjecutarAsync(actor, id, clave, TipoAdministracion.Editar, edicion, cancellationToken);
 
     public Task<Resultado> DesactivarAsync(IdentidadKeycloak actor, int id, Guid clave, CancellationToken cancellationToken) =>
-        EjecutarAsync(actor, id, clave, TipoAdministracion.Desactivar, null, CambiosCuenta, cancellationToken);
+        EjecutarAsync(actor, id, clave, TipoAdministracion.Desactivar, null, cancellationToken);
 
     public Task<Resultado> ReactivarAsync(IdentidadKeycloak actor, int id, Guid clave, CancellationToken cancellationToken) =>
-        EjecutarAsync(actor, id, clave, TipoAdministracion.Reactivar, null, CambiosCuenta, cancellationToken);
+        EjecutarAsync(actor, id, clave, TipoAdministracion.Reactivar, null, cancellationToken);
 
     public Task<Resultado> ReenviarInvitacionAsync(IdentidadKeycloak actor, int id, Guid clave, CancellationToken cancellationToken) =>
-        EjecutarAsync(actor, id, clave, TipoAdministracion.Reenviar, null, ReenvioInvitacion, cancellationToken);
+        EjecutarAsync(actor, id, clave, TipoAdministracion.Reenviar, null, cancellationToken);
 
     private async Task<Resultado> EjecutarAsync(IdentidadKeycloak actor, int id, Guid clave, TipoAdministracion tipo,
-        EdicionUsuario? edicion, CreadorOperacionUsuario creador, CancellationToken cancellationToken)
+        EdicionUsuario? edicion, CancellationToken cancellationToken)
     {
         var apertura = await administracion.AbrirAsync(actor.Emisor, cancellationToken);
         if (!apertura.EsExitoso)
@@ -82,8 +79,10 @@ public sealed class AdministracionUsuariosFacade(IIdentidadesKeycloak identidade
                 return await RechazarAsync(new ErrorResultado(ErrorUsuarios.AdministracionPendiente));
             }
 
-            ejecucion = creador.CrearOperacion(new ContextoOperacionUsuario(actor, id, tipo, datos.Valor, cuenta.Valor),
-                identidades, reloj);
+            var contexto = new ContextoOperacionUsuario(actor, id, tipo, datos.Valor, cuenta.Valor);
+            ejecucion = tipo == TipoAdministracion.Reenviar
+                ? new ReenvioInvitacion(identidades, reloj, contexto)
+                : new AdministracionUsuariosServicio(identidades, reloj, contexto);
             var plan = await ejecucion.PrepararAsync(sesion, operacion, cancellationToken);
             if (!plan.EsExitoso)
             {

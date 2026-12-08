@@ -9,6 +9,9 @@ public sealed class OpcionesMensajeria
     public string Contrasena { get; set; } = "guest";
     public string VirtualHost { get; set; } = "/";
     public string Exchange { get; set; } = "saga.autotaller";
-    public string Cola { get; set; } = "clientes-vehiculos.queue";
-    public string RutaValidar { get; set; } = "cmd.clientes-vehiculos.validar";
+    public string ColaClientes { get; set; } = "clientes.queue";
+    public string ColaVehiculos { get; set; } = "clientes-vehiculos.queue";
+    public const string RutaCliente = "cmd.clientes.validar";
+    public const string RutaVehiculo = "cmd.vehiculos.validar";
+    public const string RutaLegada = "cmd.clientes-vehiculos.validar";
 }

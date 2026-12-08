@@ -9,7 +9,7 @@ using MySqlConnector;
 
 namespace AutoTallerPro.Usuarios.Infrastructure.Persistencia.MySql;
 
-public sealed class AltasUsuariosMySql(MySqlDataSource origen) : IAltasUsuarios
+public sealed class AltasUsuariosMySql(MySqlDataSource origen) : IAltasUsuarios, IRepository
 {
     public async Task<Resultado<AltaInicial?>> BuscarAprovisionamientoAsync(
         IdentidadKeycloak actor, CancellationToken cancellationToken)

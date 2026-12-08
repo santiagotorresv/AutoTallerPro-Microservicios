@@ -12,7 +12,8 @@ public enum EstadoOrdenLectura { Pendiente, Confirmada, Rechazada, Anulando, Anu
 public sealed record CabeceraOrden(Guid Id, Guid ClienteId, Guid VehiculoId, string? MecanicoId,
     DateTimeOffset FechaCreacion, decimal Subtotal, decimal Impuesto, decimal Total,
     EstadoOrdenLectura Estado, ActorConsulta Creador, DateTimeOffset? FechaAnulacion = null, ActorConsulta? Anulador = null);
-public sealed record LineaOrden(Guid Id, Guid ServicioId, int Cantidad, decimal PrecioUnitarioCapturado, decimal ImporteCapturado);
+public sealed record LineaOrden(Guid Id, Guid ServicioId, int Cantidad, decimal PrecioUnitarioCapturado, decimal ImporteCapturado,
+    string? ServicioNombreCapturado = null, string? CategoriaCapturada = null);
 public sealed record DetalleOrden(CabeceraOrden Cabecera, IReadOnlyList<LineaOrden> Lineas);
 public sealed record ServicioCatalogo(Guid Id, Guid CategoriaServicioId, string Nombre);
 public sealed record CategoriaCatalogo(Guid Id, string Nombre);

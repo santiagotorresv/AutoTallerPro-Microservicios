@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../AutoTallerPro.Reportes.Domain/AutoTallerPro.Reportes.Domain.csproj" />
+    <ProjectReference Include="../../../integraciones/consultas-ordenes/AutoTallerPro.ConsultasOrdenes.Application/AutoTallerPro.ConsultasOrdenes.Application.csproj" />
   </ItemGroup>
 </Project>

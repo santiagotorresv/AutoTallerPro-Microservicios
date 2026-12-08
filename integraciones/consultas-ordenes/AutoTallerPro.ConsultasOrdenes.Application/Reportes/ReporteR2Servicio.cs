@@ -14,9 +14,9 @@ public sealed class ReporteR2Servicio(OrigenReportes origen, OrdenadorReporteR2 
             if (!criterio.EsExitoso) return criterio;
             var datos = await origen.ObtenerAsync(contexto, filtro, false, ct);
             if (!datos.EsExitoso) return ResultadoConsulta<IReadOnlyList<FilaReporteR2>>.Fallo(datos.Error!);
-            var filas = datos.Valor.Ordenes.Select(x => new FilaReporteR2(x.Cabecera.Id, x.Cabecera.ClienteId,
+            var filas = datos.Valor.Select(x => new FilaReporteR2(x.Cabecera.Id, x.Cabecera.ClienteId,
                 x.Cabecera.VehiculoId, x.Cabecera.FechaCreacion, x.Cabecera.Total, x.Cabecera.Estado,
-                x.Lineas.Select(l => datos.Valor.Servicios[l.ServicioId]).Distinct().OrderBy(s => s.ServicioId).ToArray()));
+                x.Lineas.Select(l => l.Servicio).Distinct().OrderBy(s => s.ServicioId).ToArray()));
             return ordenador.Ordenar(filas, ordenar, descendente);
         }, ct);
 }

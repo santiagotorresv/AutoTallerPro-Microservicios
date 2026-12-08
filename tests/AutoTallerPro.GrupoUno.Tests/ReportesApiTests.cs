@@ -7,6 +7,7 @@ using AutoTallerPro.ConsultasOrdenes.Application.Resultados;
 using AutoTallerPro.Reportes.Application.Puertos;
 using AutoTallerPro.Reportes.Domain;
 using AutoTallerPro.Reportes.Infrastructure.Mensajeria;
+using ClosedXML.Excel;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -130,6 +131,80 @@ public sealed class ReportesApiTests
             new AuthenticationHeaderValue("Bearer", TokensPrueba.Crear(rol: "Administrador"));
         var filas = await proxy.GetFromJsonAsync<FilaReporteR2[]>("/api/reportes/ordenes?" + Periodo);
         Assert.Single(filas!);
+        using var archivo = await proxy.GetAsync("/api/reportes/resumen-servicios/exportar/pdf?" + Periodo);
+        Assert.Equal(HttpStatusCode.OK, archivo.StatusCode);
+        Assert.Equal("application/pdf", archivo.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Theory]
+    [InlineData("ordenes", "reporte-ordenes", "pdf")]
+    [InlineData("ordenes", "reporte-ordenes", "xlsx")]
+    [InlineData("resumen-servicios", "resumen-servicios", "pdf")]
+    [InlineData("resumen-servicios", "resumen-servicios", "xlsx")]
+    public async Task ExportacionesProtegenLosDatosYGeneranArchivosValidos(string modulo, string nombre, string formato)
+    {
+        using var fabrica = new FabricaReportes();
+        using var http = fabrica.CreateClient();
+        var ruta = $"/api/reportes/{modulo}/exportar/{formato}?{Periodo}&ordenar=total&descendente=true";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await http.GetAsync(ruta)).StatusCode);
+        http.DefaultRequestHeaders.Authorization = new("Bearer", TokensPrueba.Crear(rol: "Recepcionista"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await http.GetAsync(ruta)).StatusCode);
+        http.DefaultRequestHeaders.Authorization = new("Bearer", TokensPrueba.Crear(rol: "Administrador"));
+        fabrica.Datos.SoloHistorico = true;
+
+        using var respuesta = await http.GetAsync(ruta);
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.True(respuesta.Headers.CacheControl?.NoStore);
+        Assert.Equal($"{nombre}.{formato}", respuesta.Content.Headers.ContentDisposition?.FileNameStar);
+        var bytes = await respuesta.Content.ReadAsByteArrayAsync();
+        if (formato == "pdf")
+        {
+            Assert.Equal("application/pdf", respuesta.Content.Headers.ContentType?.MediaType);
+            Assert.True(bytes.AsSpan().StartsWith("%PDF-"u8));
+        }
+        else
+        {
+            using var libro = new XLWorkbook(new MemoryStream(bytes));
+            var hoja = libro.Worksheet(1);
+            Assert.Contains("01/12/2026 al 05/12/2026", hoja.Cell(3, 1).GetString());
+            if (modulo == "ordenes")
+            {
+                Assert.Contains("total descendente", hoja.Cell(3, 1).GetString());
+                Assert.Equal(OrdenId.ToString(), hoja.Cell(7, 1).GetString());
+                Assert.Equal(new DateTime(2026, 12, 5), hoja.Cell(7, 2).GetDateTime());
+                Assert.Equal(116m, hoja.Cell(7, 6).GetValue<decimal>());
+            }
+            else
+            {
+                Assert.Equal("Alineación", hoja.Cell(8, 1).GetString());
+                Assert.Equal(1, hoja.Cell(8, 2).GetValue<int>());
+                Assert.Equal(100m, hoja.Cell(8, 3).GetValue<decimal>());
+                Assert.Equal(2, hoja.Pictures.Count());
+            }
+        }
+    }
+
+    [Fact]
+    public async Task ExportacionesCompartenValidacionesDeLosReportes()
+    {
+        using var fabrica = new FabricaReportes();
+        using var http = fabrica.CreateClient();
+        http.DefaultRequestHeaders.Authorization = new("Bearer", TokensPrueba.Crear(rol: "Administrador"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.GetAsync("/api/reportes/ordenes/exportar/csv?" + Periodo)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await http.GetAsync("/api/reportes/ordenes/exportar/pdf?" + Periodo + "&ordenar=cliente")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.GetAsync(
+            "/api/reportes/resumen-servicios/exportar/xlsx?desde=2026-12-06T00:00:00-04:00&hastaExclusiva=2026-12-01T00:00:00-04:00"))
+            .StatusCode);
+        using var vacio = await http.GetAsync(
+            "/api/reportes/resumen-servicios/exportar/pdf?desde=2026-11-01T00:00:00-04:00&hastaExclusiva=2026-11-06T00:00:00-04:00");
+        Assert.Equal(HttpStatusCode.OK, vacio.StatusCode);
+        Assert.True((await vacio.Content.ReadAsByteArrayAsync()).AsSpan().StartsWith("%PDF-"u8));
+
+        fabrica.Datos.CatalogoCaido = true;
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await http.GetAsync("/api/reportes/ordenes/exportar/pdf?" + Periodo)).StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable,
+            (await http.GetAsync("/api/reportes/resumen-servicios/exportar/xlsx?" + Periodo)).StatusCode);
     }
 
     private static string Raiz()
@@ -194,12 +269,14 @@ public sealed class ReportesApiTests
             100m, 16m, 116m, EstadoOrdenLectura.Confirmada,
             new ActorConsulta("https://identidad.ejemplo.invalid/realms/autotaller", "usuario-prueba"));
         private static readonly DetalleOrden Detalle = new(Cabecera,
-            [new(Guid.Parse("66666666-6666-6666-6666-666666666666"), ServicioId, 1, 100m, 100m)]);
+            [new(Guid.Parse("66666666-6666-6666-6666-666666666666"), ServicioId, 1, 100m, 100m, "Alineación", "Alineación")]);
         private static readonly CatalogoServicios Catalogo = new(
             [new ServicioCatalogo(ServicioId, CategoriaId, "Alineación")],
             [new CategoriaCatalogo(CategoriaId, "Alineación")]);
 
         public List<RegistroConsulta> Bitacora { get; } = [];
+        public bool SoloHistorico { get; set; }
+        public bool CatalogoCaido { get; set; }
 
         public Task<ResultadoConsulta<IReadOnlyList<CabeceraOrden>>> ListarAsync(ContextoConsulta contexto,
             CancellationToken ct)
@@ -213,7 +290,9 @@ public sealed class ReportesApiTests
                     TipoErrorConsulta.NoEncontrado));
 
         public Task<ResultadoConsulta<CatalogoServicios>> ObtenerAsync(ContextoConsulta contexto, CancellationToken ct)
-            => Task.FromResult(ResultadoConsulta<CatalogoServicios>.Exito(Catalogo));
+            => Task.FromResult(CatalogoCaido
+                ? ResultadoConsulta<CatalogoServicios>.Fallo("catalogo.caido", "Catálogo no disponible.", TipoErrorConsulta.NoDisponible)
+                : ResultadoConsulta<CatalogoServicios>.Exito(SoloHistorico ? new([], []) : Catalogo));
 
         public Task RegistrarAsync(RegistroConsulta registro, CancellationToken ct)
         {

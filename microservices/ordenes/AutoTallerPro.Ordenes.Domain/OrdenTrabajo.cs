@@ -4,10 +4,12 @@ namespace AutoTallerPro.Ordenes.Domain;
 
 // Línea de la relación muchos a muchos Orden–Servicio, con el precio capturado al crear la orden.
 public sealed record DetalleOrdenTrabajo(Guid Id, Guid ServicioId, string ServicioNombre, string? Categoria,
-    int Cantidad, decimal PrecioUnitario)
+    int Cantidad, decimal PrecioUnitario, decimal? ImporteCapturado = null)
 {
-    public decimal Importe => PrecioUnitario * Cantidad;
+    public decimal Importe => ImporteCapturado ?? PrecioUnitario * Cantidad;
 }
+
+public sealed record TotalesOrdenTrabajo(decimal Subtotal, decimal Impuesto, decimal Total);
 
 public sealed class OrdenTrabajo
 {
@@ -23,9 +25,10 @@ public sealed class OrdenTrabajo
     public string MecanicoId { get; }
     public string MecanicoNombre { get; }
     public IReadOnlyList<DetalleOrdenTrabajo> Lineas { get; }
-    public decimal Subtotal => Lineas.Sum(x => x.Importe);
-    public decimal Impuesto => 0m;
-    public decimal Total => Subtotal + Impuesto;
+    private readonly TotalesOrdenTrabajo? totalesCapturados;
+    public decimal Subtotal => totalesCapturados?.Subtotal ?? Lineas.Sum(x => x.Importe);
+    public decimal Impuesto => totalesCapturados?.Impuesto ?? 0m;
+    public decimal Total => totalesCapturados?.Total ?? Subtotal + Impuesto;
     public EstadoOrden Estado { get; }
     public PasoSaga Paso { get; }
     public string? Motivo { get; }
@@ -45,13 +48,14 @@ public sealed class OrdenTrabajo
         string mecanicoId, string mecanicoNombre, IReadOnlyList<DetalleOrdenTrabajo> lineas, EstadoOrden estado, PasoSaga paso,
         string? motivo, Guid reservaId, Guid asignacionId, bool serviciosLiberados, bool mecanicoLiberado, Guid correlationId,
         IdentidadAuditoria creador, DateTimeOffset fechaCreacion, DateTimeOffset fechaActualizacion,
-        IdentidadAuditoria? anulador, DateTimeOffset? fechaAnulacion, int reintentos)
+        IdentidadAuditoria? anulador, DateTimeOffset? fechaAnulacion, int reintentos, TotalesOrdenTrabajo? totalesCapturados = null)
     {
         Id = id; SolicitudId = solicitudId; ClienteId = clienteId; ClienteNombre = clienteNombre; VehiculoId = vehiculoId;
         Placa = placa; MecanicoId = mecanicoId; MecanicoNombre = mecanicoNombre; Lineas = lineas; Estado = estado; Paso = paso;
         Motivo = motivo; ReservaId = reservaId; AsignacionId = asignacionId; ServiciosLiberados = serviciosLiberados;
         MecanicoLiberado = mecanicoLiberado; CorrelationId = correlationId; Creador = creador; FechaCreacion = fechaCreacion;
         FechaActualizacion = fechaActualizacion; Anulador = anulador; FechaAnulacion = fechaAnulacion; Reintentos = reintentos;
+        this.totalesCapturados = totalesCapturados;
     }
 
     public static bool MecanicoIdValido(string? id) => id is not null && Regex.IsMatch(id, "^[a-fA-F0-9]{24}$");
@@ -71,7 +75,7 @@ public sealed class OrdenTrabajo
         if (lineas.Any(x => x.PrecioUnitario <= 0))
             return Resultado<OrdenTrabajo>.Fallo("orden.precio", "Todos los servicios deben tener un precio mayor a cero.");
         return Resultado<OrdenTrabajo>.Exito(new(Guid.NewGuid(), solicitudId, clienteId, clienteNombre.Trim(), vehiculoId, placa.Trim(),
-            mecanicoId.Trim().ToLowerInvariant(), mecanicoNombre.Trim(), lineas, EstadoOrden.Pendiente, PasoSaga.ValidarReferencia,
+            mecanicoId.Trim().ToLowerInvariant(), mecanicoNombre.Trim(), lineas, EstadoOrden.Pendiente, PasoSaga.ValidarCliente,
             null, Guid.NewGuid(), Guid.NewGuid(), false, false, solicitudId, creador, fecha, fecha, null, null, 0));
     }
 
@@ -98,10 +102,11 @@ public sealed class OrdenTrabajo
         string mecanicoId, string mecanicoNombre, IReadOnlyList<DetalleOrdenTrabajo> lineas, EstadoOrden estado, PasoSaga paso,
         string? motivo, Guid reservaId, Guid asignacionId, bool serviciosLiberados, bool mecanicoLiberado, Guid correlationId,
         IdentidadAuditoria creador, DateTimeOffset fechaCreacion, DateTimeOffset fechaActualizacion,
-        IdentidadAuditoria? anulador = null, DateTimeOffset? fechaAnulacion = null, int reintentos = 0)
+        IdentidadAuditoria? anulador = null, DateTimeOffset? fechaAnulacion = null, int reintentos = 0,
+        TotalesOrdenTrabajo? totalesCapturados = null)
         => new(id, solicitudId, clienteId, clienteNombre, vehiculoId, placa, mecanicoId, mecanicoNombre, lineas, estado, paso, motivo,
             reservaId, asignacionId, serviciosLiberados, mecanicoLiberado, correlationId, creador, fechaCreacion, fechaActualizacion,
-            anulador, fechaAnulacion, reintentos);
+            anulador, fechaAnulacion, reintentos, totalesCapturados);
 
     // Máquina de estados de la saga. Devuelve null cuando la respuesta no corresponde al paso actual
     // (duplicada, tardía o de otra reserva) y debe ignorarse sin cambiar la orden.
@@ -109,7 +114,7 @@ public sealed class OrdenTrabajo
     {
         var referencia = paso.Participante switch
         {
-            Participante.ClientesVehiculos => Id,
+            Participante.ClientesVehiculos or Participante.Clientes or Participante.Vehiculos => Id,
             Participante.Servicios => ReservaId,
             _ => AsignacionId
         };
@@ -117,7 +122,7 @@ public sealed class OrdenTrabajo
 
         return (paso.Participante, paso.Operacion) switch
         {
-            (Participante.ClientesVehiculos, OperacionPaso.Validar) => ReferenciaValidada(paso),
+            (Participante.Clientes or Participante.Vehiculos or Participante.ClientesVehiculos, OperacionPaso.Validar) => ValidarReferencia(paso),
             (Participante.Servicios, OperacionPaso.Reservar) => ServiciosReservados(paso),
             (Participante.Mecanicos, OperacionPaso.Asignar) => MecanicoAsignado(paso),
             (Participante.Servicios or Participante.Mecanicos, OperacionPaso.Liberar) => RecursoLiberado(paso),
@@ -125,12 +130,23 @@ public sealed class OrdenTrabajo
         };
     }
 
-    private CambioSaga? ReferenciaValidada(ResultadoPaso paso)
+    private CambioSaga? ValidarReferencia(ResultadoPaso paso)
     {
-        if (Estado != EstadoOrden.Pendiente || Paso != PasoSaga.ValidarReferencia) return null;
-        return paso.Exitoso
-            ? Cambio(EstadoOrden.Pendiente, PasoSaga.ReservarServicios, [AccionSaga.ReservarServicios], "ReferenciaValidada")
-            : Cambio(EstadoOrden.Rechazada, PasoSaga.Finalizada, [], "ReferenciaRechazada", MotivoDe(paso));
+        if (Estado != EstadoOrden.Pendiente) return null;
+        return (Paso, paso.Participante, paso.Exitoso) switch
+        {
+            (PasoSaga.ValidarCliente, Participante.Clientes, true)
+                => Cambio(EstadoOrden.Pendiente, PasoSaga.ValidarVehiculo, [AccionSaga.ValidarVehiculo], "ClienteValidado"),
+            (PasoSaga.ValidarVehiculo, Participante.Vehiculos, true)
+                => Cambio(EstadoOrden.Pendiente, PasoSaga.ReservarServicios, [AccionSaga.ReservarServicios], "VehiculoValidado"),
+            (PasoSaga.ValidarReferencia, Participante.ClientesVehiculos, true)
+                => Cambio(EstadoOrden.Pendiente, PasoSaga.ReservarServicios, [AccionSaga.ReservarServicios], "ReferenciaValidada"),
+            (PasoSaga.ValidarCliente, Participante.Clientes, false)
+                or (PasoSaga.ValidarVehiculo, Participante.Vehiculos, false)
+                or (PasoSaga.ValidarReferencia, Participante.ClientesVehiculos, false)
+                => Cambio(EstadoOrden.Rechazada, PasoSaga.Finalizada, [], "ReferenciaRechazada", MotivoDe(paso)),
+            _ => null
+        };
     }
 
     private CambioSaga? ServiciosReservados(ResultadoPaso paso)
@@ -166,7 +182,7 @@ public sealed class OrdenTrabajo
 
     // Timeout de la saga: si un participante no responde tras varios reintentos, se compensa lo que pudo aplicarse.
     public CambioSaga? AgotarTiempo() => Estado != EstadoOrden.Pendiente ? null
-        : Paso == PasoSaga.ValidarReferencia
+        : Paso is PasoSaga.ValidarReferencia or PasoSaga.ValidarCliente or PasoSaga.ValidarVehiculo
             ? Cambio(EstadoOrden.Rechazada, PasoSaga.Finalizada, [], "TiempoAgotado", "saga.tiempo_agotado")
             : Cambio(EstadoOrden.Compensando, PasoSaga.LiberarRecursos, [AccionSaga.LiberarServicios, AccionSaga.LiberarMecanico],
                 "TiempoAgotado", "saga.tiempo_agotado");

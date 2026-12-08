@@ -4,6 +4,8 @@ using Npgsql;
 using MySqlConnector;
 using MongoDB.Driver;
 using MongoDB.Bson;
+using AutoTallerPro.Mecanicos.Domain.Asignaciones;
+using AutoTallerPro.Mecanicos.Infrastructure.Asignaciones;
 using Clientes = AutoTallerPro.ClientesVehiculos;
 using Catalogo = AutoTallerPro.Servicios;
 using Personal = AutoTallerPro.Mecanicos;
@@ -143,5 +145,44 @@ public sealed class PersistenciaTests
             new Personal.Application.DatosMecanico("", "HTTP", "INVALIDO", null, null, "Otra"), "apellidos", "HTTP actualizada");
         Assert.True((await servicio.EliminarAsync(creado.Id, default)).EsExitoso);
         Assert.Null(await repositorio.ObtenerAsync(creado.Id, default));
+    }
+
+    [PersistenciaFact] public async Task MongoOutboxValidaIntentosYConservaElContadorAlReentregar()
+    {
+        var url = new MongoUrl(Variable("GRUPO1_MONGO"));
+        VerificarBase(url.DatabaseName);
+        var db = new MongoClient(url).GetDatabase(url.DatabaseName);
+        var mecanicos = new Personal.Infrastructure.Persistencia.MecanicoRepositorio(db);
+        var creado = await new Personal.Application.CasosDeUso.MecanicoServicio(mecanicos).GuardarAsync(null,
+            new("Iván", "Cordero", Random.Shared.Next(10000000, 99999999).ToString(), "71234567", null, "Carrocería"), default);
+        Assert.True(creado.EsExitoso, creado.Error?.Mensaje);
+        var contexto = new ContextoAsignacion(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            new Personal.Domain.IdentidadAuditoria("https://identidad.ejemplo.invalid/realms/autotaller", "usuario-saga"), creado.Valor.Id);
+        var repo = new AsignacionMecanicoRepositorio(db);
+        var resultado = await repo.AsignarAsync(new(contexto), default);
+        Assert.True(resultado.EsExitoso);
+
+        var outbox = db.GetCollection<BsonDocument>("outbox_mecanicos");
+        var filtro = Builders<BsonDocument>.Filter.Eq("ordenId", contexto.OrdenId.ToString("D"));
+        var inicial = await outbox.Find(filtro).SingleAsync();
+        Assert.Equal(0, inicial["intentos"].AsInt32);
+
+        var invalido = inicial.DeepClone().AsBsonDocument;
+        invalido["_id"] = Guid.NewGuid().ToString("N");
+        invalido.Remove("intentos");
+        var error = await Assert.ThrowsAsync<MongoWriteException>(() => outbox.InsertOneAsync(invalido));
+        Assert.Equal(121, error.WriteError.Code);
+
+        var entrega = Assert.IsType<Personal.Application.Puertos.EntregaOutboxAsignacion>(
+            await new OutboxAsignacionesMongo(db).TomarAsync(default));
+        Assert.Equal(contexto, entrega.Mensaje.Contexto);
+        var reenviado = await repo.AsignarAsync(new(contexto), default);
+        Assert.Equal(resultado.Valor, reenviado.Valor);
+        var despues = await outbox.Find(filtro).SingleAsync();
+        Assert.Equal(inicial["_id"], despues["_id"]);
+        Assert.Equal(inicial["evento"], despues["evento"]);
+        Assert.Equal(1, despues["intentos"].AsInt32);
+        Assert.Equal(entrega.Arrendamiento.ToString("D"), despues["arrendamiento"].AsString);
+        Assert.Equal(1, await db.GetCollection<BsonDocument>("asignaciones_mecanico").CountDocumentsAsync(filtro));
     }
 }

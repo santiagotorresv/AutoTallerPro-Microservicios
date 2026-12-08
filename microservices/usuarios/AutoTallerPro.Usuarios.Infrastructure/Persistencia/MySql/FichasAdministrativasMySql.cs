@@ -4,7 +4,7 @@ using MySqlConnector;
 
 namespace AutoTallerPro.Usuarios.Infrastructure.Persistencia.MySql;
 
-public sealed class FichasAdministrativasMySql(MySqlDataSource origen) : IFichasAdministrativas, IConsultaFichasUsuarios
+public sealed class FichasAdministrativasMySql(MySqlDataSource origen) : IFichasAdministrativas, IConsultaFichasUsuarios, IRepository
 {
     private const string Seleccion = """
         SELECT Id, KeycloakEmisor, KeycloakSujeto, FechaCreacionUtc, CreadoPorEmisor, CreadoPorSujeto,

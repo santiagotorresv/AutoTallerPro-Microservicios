@@ -38,6 +38,7 @@ builder.Services.AddScoped<IComprobantes, ComprobantesMySql>();
 builder.Services.AddScoped<IBitacoraReportes, AuditoriaReportesMySql>();
 builder.Services.AddScoped<IInboxEventos, InboxEventosMySql>();
 builder.Services.AddScoped<IGeneradorComprobante, GeneradorComprobanteQuestPdf>();
+builder.Services.AddSingleton<IExportadorReportes, ExportadorReportes>();
 builder.Services.AddScoped<IProcesadorConfirmacion, GenerarComprobanteServicio>();
 builder.Services.AddScoped<ConsultarComprobanteServicio>();
 

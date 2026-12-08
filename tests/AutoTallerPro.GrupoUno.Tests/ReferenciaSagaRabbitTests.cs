@@ -45,7 +45,7 @@ public sealed class ReferenciaSagaRabbitTests
         var ordenesCadena = ReferenciaSagaEntorno.Cadena("P1_SAGA_ORDENES");
         await ReferenciaSagaEntorno.PrepararClientesAsync(clientesCadena);
         var esquemas = Path.Combine(ReferenciaSagaEntorno.Raiz(), "microservices/ordenes/AutoTallerPro.Ordenes.Infrastructure/Esquema");
-        foreach (var archivo in new[] { "001_ordenes.sql", "002_validacion_referencia.sql", "002_validacion_referencia.sql" })
+        foreach (var archivo in new[] { "001_ordenes.sql", "002_validacion_referencia.sql", "004_referencias_separadas.sql" })
             await ReferenciaSagaEntorno.EjecutarArchivoAsync(ordenesCadena, Path.Combine(esquemas, archivo));
 
         var p1Conexion = new P1Conexion(clientesCadena);
@@ -76,22 +76,21 @@ public sealed class ReferenciaSagaRabbitTests
         };
         var prefijo = "test.referencias." + Guid.NewGuid().ToString("N");
         var intercambio = prefijo + ".exchange";
-        var colaClientes = prefijo + ".clientes-vehiculos";
+        var colaClientes = prefijo + ".clientes";
+        var colaVehiculos = prefijo + ".vehiculos";
         var colaOrdenes = prefijo + ".ordenes";
         var colaServicios = prefijo + ".servicios-observados";
         await using var conexion = await fabrica.CreateConnectionAsync();
         await using var canal = await conexion.CreateChannelAsync(new CreateChannelOptions(true, true));
         await canal.ExchangeDeclareAsync(intercambio, ExchangeType.Topic, durable: true);
-        foreach (var cola in new[] { colaClientes, colaOrdenes, colaServicios })
+        foreach (var cola in new[] { colaClientes, colaVehiculos, colaOrdenes, colaServicios })
             await canal.QueueDeclareAsync(cola, durable: true, exclusive: false, autoDelete: false);
-        await canal.QueueBindAsync(colaClientes, intercambio, FabricaMensajes.ValidarClienteVehiculo);
-        await canal.QueueBindAsync(colaOrdenes, intercambio, "evt.clientes-vehiculos.*");
         await canal.QueueBindAsync(colaServicios, intercambio, FabricaMensajes.ReservarServicios);
 
         var p1Opciones = new P1Opciones
         {
             Habilitada = true, Host = fabrica.HostName, Puerto = fabrica.Port, Usuario = fabrica.UserName,
-            Contrasena = fabrica.Password, Exchange = intercambio, Cola = colaClientes
+            Contrasena = fabrica.Password, Exchange = intercambio, ColaClientes = colaClientes, ColaVehiculos = colaVehiculos
         };
         var oOpciones = new OpcionesMensajeria
         {
@@ -125,6 +124,9 @@ public sealed class ReferenciaSagaRabbitTests
         {
             await participante.StartAsync(default);
             await consumidor.StartAsync(default);
+            await EsperarAsync(async () => (await canal.QueueDeclarePassiveAsync(colaClientes)).ConsumerCount == 1
+                && (await canal.QueueDeclarePassiveAsync(colaVehiculos)).ConsumerCount == 1
+                && (await canal.QueueDeclarePassiveAsync(colaOrdenes)).ConsumerCount == 1);
             var catalogo = new Prevalidacion(cliente.Nombre, vehiculo.Placa);
             var alta = new CrearOrdenServicio(repositorio, catalogo, auditoria, TimeProvider.System);
             var solicitud = new SolicitudAltaOrden(cliente.Id, vehiculo.Id, "65a1b2c3d4e5f60718293a4b", [new(Guid.NewGuid(), 2)]);
@@ -133,9 +135,17 @@ public sealed class ReferenciaSagaRabbitTests
             var id = creada.Valor.OrdenId;
             var outbox = new OutboxOrdenesPostgres(ordenConexion);
             var comando = Assert.Single(await outbox.PendientesAsync(50, default), x => OrdenId(x) == id);
-            Assert.Equal(FabricaMensajes.ValidarClienteVehiculo, comando.RoutingKey);
+            Assert.Equal(FabricaMensajes.ValidarCliente, comando.RoutingKey);
             await publicador.PublicarAsync(comando, default);
             await outbox.MarcarPublicadoAsync(comando.Id, default);
+
+            await EsperarAsync(async () => (await repositorio.ObtenerAsync(id, default))?.Paso == PasoSaga.ValidarVehiculo);
+            Assert.Equal(0u, (await canal.QueueDeclarePassiveAsync(colaServicios)).MessageCount);
+            var validarVehiculo = Assert.Single(await outbox.PendientesAsync(50, default), x => OrdenId(x) == id);
+            Assert.Equal(FabricaMensajes.ValidarVehiculo, validarVehiculo.RoutingKey);
+            Assert.Equal(comando.CorrelationId, validarVehiculo.CorrelationId);
+            await publicador.PublicarAsync(validarVehiculo, default);
+            await outbox.MarcarPublicadoAsync(validarVehiculo.Id, default);
 
             await EsperarAsync(async () => (await repositorio.ObtenerAsync(id, default)) is { } o
                 && (propietarioCorrecto ? o.Paso == PasoSaga.ReservarServicios : o.Estado == EstadoOrden.Rechazada));
@@ -149,6 +159,7 @@ public sealed class ReferenciaSagaRabbitTests
                 await publicador.PublicarAsync(reserva, default);
                 await outbox.MarcarPublicadoAsync(reserva.Id, default);
                 await EsperarAsync(async () => (await canal.QueueDeclarePassiveAsync(colaServicios)).MessageCount == 1);
+                Assert.NotNull(await canal.BasicGetAsync(colaServicios, autoAck: true));
             }
             else
             {
@@ -156,21 +167,23 @@ public sealed class ReferenciaSagaRabbitTests
                 Assert.Empty(siguientes);
                 Assert.Equal(0u, (await canal.QueueDeclarePassiveAsync(colaServicios)).MessageCount);
             }
-            await EsperarAsync(async () => await ReferenciaSagaEntorno.ContarPublicadosAsync(clientesCadena, comando.MessageId) == 1);
-            // La misma entrega no crea otra auditoría ni otra respuesta persistida.
-            await publicador.PublicarAsync(comando, default);
+            await EsperarAsync(async () => await ReferenciaSagaEntorno.ContarPublicadosAsync(clientesCadena, validarVehiculo.MessageId) == 1);
+            await publicador.PublicarAsync(validarVehiculo, default);
             await Task.Delay(300);
-            Assert.Equal(1, await ReferenciaSagaEntorno.ContarAsync(clientesCadena, "auditoria_referencia", "message_id", comando.MessageId));
-            Assert.Equal(1, await ReferenciaSagaEntorno.ContarAsync(clientesCadena, "validaciones_referencia", "message_id", comando.MessageId));
-            Assert.True(await ReferenciaSagaEntorno.ContarAsync(ordenesCadena, "auditoria_orden", "entidad_id", id) >= 2);
+            foreach (var mensaje in new[] { comando, validarVehiculo })
+            {
+                Assert.Equal(1, await ReferenciaSagaEntorno.ContarAsync(clientesCadena, "auditoria_referencia", "message_id", mensaje.MessageId));
+                Assert.Equal(1, await ReferenciaSagaEntorno.ContarAsync(clientesCadena, "validaciones_referencia", "message_id", mensaje.MessageId));
+            }
+            Assert.True(await ReferenciaSagaEntorno.ContarAsync(ordenesCadena, "auditoria_orden", "entidad_id", id) >= 3);
         }
         finally
         {
             using var cierre = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             await participante.StopAsync(cierre.Token);
             await consumidor.StopAsync(cierre.Token);
-            foreach (var cola in new[] { colaClientes, colaOrdenes, colaServicios })
-                await canal.QueueDeleteAsync(cola, ifUnused: false, ifEmpty: false);
+            foreach (var cola in new[] { colaClientes, colaVehiculos, colaOrdenes, colaServicios })
+                await canal.QueueDeleteAsync(cola, ifUnused: true, ifEmpty: true);
             await canal.ExchangeDeleteAsync(intercambio, ifUnused: false);
         }
     }

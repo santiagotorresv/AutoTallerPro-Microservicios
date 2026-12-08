@@ -27,16 +27,18 @@ public sealed class ParticipanteReferenciasRabbitMq(IOptions<OpcionesMensajeria>
                     ClientProvidedName = "clientes-vehiculos-saga", AutomaticRecoveryEnabled = true
                 };
                 await using var conexion = await fabrica.CreateConnectionAsync(stoppingToken);
-                await using var consumo = await conexion.CreateChannelAsync(cancellationToken: stoppingToken);
+                await using var clientes = await conexion.CreateChannelAsync(cancellationToken: stoppingToken);
+                await using var vehiculos = await conexion.CreateChannelAsync(cancellationToken: stoppingToken);
                 await using var publicacion = await conexion.CreateChannelAsync(new CreateChannelOptions(true, true), stoppingToken);
-                await consumo.ExchangeDeclareAsync(configuracion.Exchange, ExchangeType.Topic, durable: true, cancellationToken: stoppingToken);
-                await consumo.QueueDeclareAsync(configuracion.Cola, durable: true, exclusive: false, autoDelete: false, cancellationToken: stoppingToken);
-                await consumo.QueueBindAsync(configuracion.Cola, configuracion.Exchange, configuracion.RutaValidar, cancellationToken: stoppingToken);
-                await consumo.BasicQosAsync(0, 1, false, stoppingToken);
-                var consumidor = new AsyncEventingBasicConsumer(consumo);
-                consumidor.ReceivedAsync += (_, entrega) => ProcesarAsync(consumo, entrega, stoppingToken);
-                await consumo.BasicConsumeAsync(configuracion.Cola, autoAck: false, consumer: consumidor, cancellationToken: stoppingToken);
-                registro.LogInformation("Clientes/Vehículos escucha validaciones de Saga en {Cola}.", configuracion.Cola);
+                await clientes.ExchangeDeclareAsync(configuracion.Exchange, ExchangeType.Topic, durable: true, cancellationToken: stoppingToken);
+                await SuscribirAsync(clientes, configuracion.ColaClientes, "validar-clientes",
+                    new Dictionary<string, OperacionValidacion> { [OpcionesMensajeria.RutaCliente] = OperacionValidacion.ValidarCliente }, stoppingToken);
+                await SuscribirAsync(vehiculos, configuracion.ColaVehiculos, "validar-vehiculos",
+                    new Dictionary<string, OperacionValidacion>
+                    {
+                        [OpcionesMensajeria.RutaVehiculo] = OperacionValidacion.ValidarVehiculo,
+                        [OpcionesMensajeria.RutaLegada] = OperacionValidacion.Validar
+                    }, stoppingToken);
                 await DespacharAsync(publicacion, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
@@ -48,12 +50,26 @@ public sealed class ParticipanteReferenciasRabbitMq(IOptions<OpcionesMensajeria>
         }
     }
 
-    private async Task ProcesarAsync(IChannel canal, BasicDeliverEventArgs entrega, CancellationToken ct)
+    private async Task SuscribirAsync(IChannel canal, string cola, string etiqueta,
+        IReadOnlyDictionary<string, OperacionValidacion> rutas, CancellationToken ct)
+    {
+        await canal.QueueDeclareAsync(cola, durable: true, exclusive: false, autoDelete: false, cancellationToken: ct);
+        foreach (var ruta in rutas.Keys)
+            await canal.QueueBindAsync(cola, configuracion.Exchange, ruta, cancellationToken: ct);
+        await canal.BasicQosAsync(0, 1, false, ct);
+        var consumidor = new AsyncEventingBasicConsumer(canal);
+        consumidor.ReceivedAsync += (_, entrega) => ProcesarAsync(canal, entrega, rutas, ct);
+        await canal.BasicConsumeAsync(cola, false, etiqueta, false, false, null, consumidor, ct);
+        registro.LogInformation("Consumidor de Saga {Consumidor} en {Cola}.", etiqueta, cola);
+    }
+
+    private async Task ProcesarAsync(IChannel canal, BasicDeliverEventArgs entrega,
+        IReadOnlyDictionary<string, OperacionValidacion> rutas, CancellationToken ct)
     {
         SolicitudValidacionReferencia? solicitud;
         try { solicitud = JsonSerializer.Deserialize<SolicitudValidacionReferencia>(entrega.Body.Span, Json); }
         catch (JsonException) { solicitud = null; }
-        if (entrega.RoutingKey != configuracion.RutaValidar || solicitud is null || !solicitud.EsValida)
+        if (!rutas.TryGetValue(entrega.RoutingKey, out var operacion) || solicitud is null || !solicitud.EsValida)
         {
             registro.LogWarning("Se rechazó un comando de validación de referencia inválido.");
             await canal.BasicNackAsync(entrega.DeliveryTag, false, false, ct);
@@ -63,7 +79,7 @@ public sealed class ParticipanteReferenciasRabbitMq(IOptions<OpcionesMensajeria>
         {
             await using var alcance = alcances.CreateAsyncScope();
             var servicio = alcance.ServiceProvider.GetRequiredService<ValidarReferenciaSagaServicio>();
-            var respuesta = await servicio.ProcesarAsync(solicitud, ct);
+            var respuesta = await servicio.ProcesarAsync(solicitud, ct, operacion);
             if (!respuesta.EsExitoso)
             {
                 registro.LogWarning("Comando {MessageId} rechazado: {Codigo}.", solicitud.MessageId, respuesta.Error!.Codigo);

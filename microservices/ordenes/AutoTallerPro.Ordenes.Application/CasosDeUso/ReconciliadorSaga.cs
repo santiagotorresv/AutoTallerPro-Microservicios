@@ -25,10 +25,8 @@ public sealed class ReconciliadorSaga(IRepositorioOrdenes ordenes, TimeProvider 
             else
             {
                 var mensajes = Pendientes(orden).Select(x => FabricaMensajes.Crear(x, orden, orden.CorrelationId, ahora)).ToList();
-                if (orden.Estado == EstadoOrden.Pendiente && orden.Paso == PasoSaga.ReservarServicios)
-                    mensajes.Add(FabricaMensajes.Reservar(orden, orden.CorrelationId));
-                if (orden.Estado == EstadoOrden.Pendiente && orden.Paso == PasoSaga.ValidarReferencia)
-                    mensajes.Add(FabricaMensajes.ValidarReferencia(orden, orden.CorrelationId));
+                if (orden.Estado == EstadoOrden.Pendiente && ReenviarPaso(orden) is { } pendiente)
+                    mensajes.Add(pendiente);
                 if (mensajes.Count == 0) continue;
                 await ordenes.EncolarAsync(orden.Id, mensajes, Registro(orden, $"Reintento:{string.Join(",", mensajes.Select(x => x.RoutingKey))}", ahora), ct);
             }
@@ -36,6 +34,15 @@ public sealed class ReconciliadorSaga(IRepositorioOrdenes ordenes, TimeProvider 
         }
         return revisadas;
     }
+
+    private static MensajeSaliente? ReenviarPaso(OrdenTrabajo orden) => orden.Paso switch
+    {
+        PasoSaga.ReservarServicios => FabricaMensajes.Reservar(orden, orden.CorrelationId),
+        PasoSaga.ValidarReferencia => FabricaMensajes.ValidarReferencia(FabricaMensajes.ValidarClienteVehiculo, orden, orden.CorrelationId),
+        PasoSaga.ValidarCliente => FabricaMensajes.ValidarReferencia(FabricaMensajes.ValidarCliente, orden, orden.CorrelationId),
+        PasoSaga.ValidarVehiculo => FabricaMensajes.ValidarReferencia(FabricaMensajes.ValidarVehiculo, orden, orden.CorrelationId),
+        _ => null
+    };
 
     private static IEnumerable<AccionSaga> Pendientes(OrdenTrabajo orden)
     {

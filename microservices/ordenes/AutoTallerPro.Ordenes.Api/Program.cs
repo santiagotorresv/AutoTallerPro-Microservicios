@@ -41,6 +41,7 @@ builder.Services.AddScoped<IBitacoraOrdenes>(sp => sp.GetRequiredService<Bitacor
 builder.Services.AddScoped<IBitacoraConsultas>(sp => sp.GetRequiredService<BitacoraOrdenesPostgres>());
 builder.Services.AddScoped<IBitacoraAnulacion>(sp => sp.GetRequiredService<BitacoraOrdenesPostgres>());
 builder.Services.AddSingleton<OutboxOrdenesPostgres>();
+builder.Services.AddSingleton<EsquemaOrdenes>();
 
 // Alta y saga.
 builder.Services.AddHttpClient<ICatalogosOrden, CatalogosGatewayHttp>(cliente =>
