@@ -14,6 +14,6 @@ public sealed class IndexModel(IConfiguration configuracion) : ListaModel<Client
         var resultado = await new ClienteGateway(Configuracion, HttpContext).EnviarAsync<List<ClienteInput>>(HttpMethod.Get,
             "api/clientes-vehiculos/clientes?buscar=" + Uri.EscapeDataString(termino.Trim()));
         if (!resultado.Exito) return StatusCode(503, new { mensaje = resultado.Error });
-        return new JsonResult((resultado.Valor ?? []).Take(10).Select(c => new { id = c.Id, textoPrincipal = c.Nombre, textoSecundario = $"CI: {c.Documento} · {c.Telefono}" }));
+        return new JsonResult((resultado.Valor ?? []).OrderBy(c => c.Nombre, Alfabetico.Comparador).Take(10).Select(c => new { id = c.Id, textoPrincipal = c.Nombre, textoSecundario = $"CI/NIT: {c.Documento} · {c.Telefono}" }));
     }
 }

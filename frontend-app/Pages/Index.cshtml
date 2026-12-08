@@ -14,30 +14,30 @@
     </section>
 
     <section class="home-features">
-        <div class="home-card" aria-disabled="true" title="Sección pendiente de migración" data-pagina-pendiente="/Vehiculos/Index">
+        <a class="home-card" asp-page="/Vehiculos/Index">
             <div class="home-card-icon">🚗</div>
             <h2>Gestión de Vehículos</h2>
-            <p>Registro clínico de cada vehículo: ficha completa, historial y seguimiento centralizado.</p>
-        </div>
+            <p>Registro de cada vehículo con su propietario, placa, marca, modelo y kilometraje.</p>
+        </a>
 
-        <div class="home-card" aria-disabled="true" title="Sección pendiente de migración" data-pagina-pendiente="/Mecanicos/Index">
+        <a class="home-card" asp-page="/Mecanicos/Index">
             <div class="home-card-icon">👨‍🔧</div>
             <h2>Especialistas en Acción</h2>
             <p>Asignación y control de la carga laboral de tus mecánicos especialistas.</p>
-        </div>
+        </a>
 
-        <div class="home-card" aria-disabled="true" title="Sección pendiente de migración" data-pagina-pendiente="/Servicios/Index">
+        <a class="home-card" asp-page="/Servicios/Index">
             <div class="home-card-icon">📋</div>
             <h2>Catálogo de Servicios</h2>
             <p>Estandarización de costos y tiempos para cada servicio del taller.</p>
-        </div>
+        </a>
     </section>
 
     <div class="dashboard">
         <div class="dashboard-header">
             <div>
                 <h1>Panel de control</h1>
-                <p>Resumen general del taller mecánico — Datos no disponibles.</p>
+                <p>Resumen general del taller mecánico.</p>
             </div>
 
             <div class="dashboard-date">
@@ -50,9 +50,9 @@
             <div class="metric-card">
                 <div class="metric-icon">👨‍🔧</div>
                 <div class="metric-info">
-                    <span class="metric-label">Mecánicos disponibles</span>
-                    <strong class="metric-value" aria-label="Dato no disponible">—</strong>
-                    <span class="metric-status">Sin conexión</span>
+                    <span class="metric-label">Mecánicos activos</span>
+                    <strong class="metric-value">@(Model.MecanicosActivos?.ToString() ?? "—")</strong>
+                    <span class="metric-status">@(Model.MecanicosActivos is null ? "Sin conexión" : "Datos en línea")</span>
                 </div>
             </div>
 
@@ -60,17 +60,17 @@
                 <div class="metric-icon">🚗</div>
                 <div class="metric-info">
                     <span class="metric-label">Vehículos registrados</span>
-                    <strong class="metric-value" aria-label="Dato no disponible">—</strong>
-                    <span class="metric-status">Sin conexión</span>
+                    <strong class="metric-value">@(Model.VehiculosRegistrados?.ToString() ?? "—")</strong>
+                    <span class="metric-status">@(Model.VehiculosRegistrados is null ? "Sin conexión" : "Datos en línea")</span>
                 </div>
             </div>
 
             <div class="metric-card">
                 <div class="metric-icon">🔧</div>
                 <div class="metric-info">
-                    <span class="metric-label">Servicios registrados</span>
-                    <strong class="metric-value" aria-label="Dato no disponible">—</strong>
-                    <span class="metric-status">Sin conexión</span>
+                    <span class="metric-label">Servicios activos</span>
+                    <strong class="metric-value">@(Model.ServiciosActivos?.ToString() ?? "—")</strong>
+                    <span class="metric-status">@(Model.ServiciosActivos is null ? "Sin conexión" : "Datos en línea")</span>
                 </div>
             </div>
         </div>
@@ -78,9 +78,9 @@
 
     <section class="home-audit">
         <div class="home-audit-content">
-            <h2>Auditoría de Costos en Tiempo Real</h2>
-            <p>El historial de cambios estará disponible cuando se migre este módulo.</p>
-            <span class="home-audit-link" aria-disabled="true" title="Sección pendiente de migración" data-pagina-pendiente="/Historial/Index">Ver historial de cambios</span>
+            <h2>Órdenes de trabajo</h2>
+            <p>Registra órdenes con varios servicios, consulta su estado y obtén el comprobante de cada orden confirmada.</p>
+            <a class="home-audit-link" asp-page="/Ordenes/Index">Ir a órdenes de trabajo</a>
         </div>
     </section>
 

@@ -40,6 +40,7 @@ public sealed class LecturasOrdenesPostgres(OrdenesPostgres ordenes) : IListadoO
 
     private static CabeceraOrden Cabecera(OrdenTrabajo orden) => new(orden.Id, orden.ClienteId, orden.VehiculoId, orden.MecanicoId,
         orden.FechaCreacion, orden.Subtotal, orden.Impuesto, orden.Total, (EstadoOrdenLectura)(int)orden.Estado,
-        new(orden.Creador.Emisor, orden.Creador.Sujeto), orden.FechaAnulacion,
-        orden.Anulador is null ? null : new(orden.Anulador.Emisor, orden.Anulador.Sujeto));
+        new(orden.Creador.Emisor, orden.Creador.Sujeto, orden.Creador.Nombre), orden.FechaAnulacion,
+        orden.Anulador is null ? null : new(orden.Anulador.Emisor, orden.Anulador.Sujeto, orden.Anulador.Nombre),
+        orden.ClienteNombre, orden.Placa, orden.MecanicoNombre, orden.Motivo);
 }

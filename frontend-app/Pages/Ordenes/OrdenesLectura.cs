@@ -45,15 +45,30 @@ public static class PresentacionOrden
         _ => ("Estado no reconocido", "")
     };
 
+    // Explica al usuario por qué la Saga rechazó la orden.
+    public static string? MotivoRechazo(string? codigo) => codigo switch
+    {
+        null or "" => null,
+        "mecanico.ocupado" => "El mecánico elegido ya tiene otra orden activa. Registra la orden nuevamente con otro mecánico.",
+        "reserva.sin_cupo" => "No hay cupos suficientes para alguno de los servicios elegidos.",
+        "saga.tiempo_agotado" => "Un servicio participante no respondió a tiempo. Los recursos reservados se liberaron.",
+        _ when codigo.StartsWith("mecanico.") => "El mecánico elegido no está disponible.",
+        _ when codigo.StartsWith("reserva.") => "No se pudieron reservar los servicios elegidos.",
+        _ when codigo.StartsWith("cliente.") || codigo.StartsWith("vehiculo.") || codigo.StartsWith("referencia.")
+            => "El cliente o el vehículo no están activos o no se relacionan entre sí.",
+        _ => "Uno de los servicios participantes rechazó la orden."
+    };
+
     public static DateTimeOffset FechaBolivia(DateTimeOffset fecha) => fecha.ToOffset(TimeSpan.FromHours(-4));
     public static string Importe(decimal importe) => $"Bs. {importe.ToString("N2", CrearModel.Cultura)}";
 }
 
-public sealed record ActorOrdenLectura(string Emisor, string Sujeto);
+public sealed record ActorOrdenLectura(string Emisor, string Sujeto, string? Nombre = null);
 
 public sealed record CabeceraOrdenLectura(Guid Id, Guid ClienteId, Guid VehiculoId, string? MecanicoId,
     DateTimeOffset FechaCreacion, decimal Subtotal, decimal Impuesto, decimal Total,
-    [property: JsonRequired] EstadoOrden Estado, ActorOrdenLectura Creador, DateTimeOffset? FechaAnulacion, ActorOrdenLectura? Anulador);
+    [property: JsonRequired] EstadoOrden Estado, ActorOrdenLectura Creador, DateTimeOffset? FechaAnulacion, ActorOrdenLectura? Anulador,
+    string? ClienteNombre = null, string? Placa = null, string? MecanicoNombre = null, string? Motivo = null);
 
 public sealed record LineaOrdenLectura(Guid Id, Guid ServicioId, int Cantidad, decimal PrecioUnitarioCapturado, decimal ImporteCapturado);
 

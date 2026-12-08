@@ -24,7 +24,7 @@ ____________________________________________________________
 
 ____________________________________________________________
 
-**Fecha:** 7 de diciembre de 2026
+**Fecha:** 8 de diciembre de 2026
 
 ## 1 Introducción
 
@@ -97,7 +97,7 @@ El alta comienza con prevalidación HTTP para obtener los datos mostrados en la 
 
 | Cola | Responsabilidad |
 | --- | --- |
-| `clientes-vehiculos.queue` | Consumir `cmd.clientes-vehiculos.validar` y responder validado o rechazado. |
+| `clientes.queue` | Consumir `cmd.clientes.validar` y responder `evt.clientes.validado` o `evt.clientes.rechazado`. |
 | `servicios.queue` | Reservar y liberar cantidades por orden. |
 | `mecanicos.queue` | Asignar y liberar al mecánico de la orden. |
 | `ordenes.queue` | Procesar los resultados y avanzar o compensar la Saga. |
@@ -228,7 +228,7 @@ Las pruebas de integración utilizan bases temporales con prefijo restringido; l
 
 ### Ejecuciones verificadas
 
-La suite completa terminó con **377 pruebas aprobadas, 0 fallidas y 58 omitidas**. Incluye tres casos con navegador Chrome. La verificación focalizada terminó con **22 aprobadas y 0 fallidas**, usando PostgreSQL y MySQL temporales para auditoría, exclusión del Inbox, recuperación de procesos y conservación del PDF. Las tres pruebas de integración de Clientes/Vehículos con RabbitMQ y PostgreSQL temporal también aprobaron. Estos conteos se solapan y no se suman como pruebas únicas.
+La suite completa terminó con **414 pruebas aprobadas, 0 fallidas y 60 omitidas** (GrupoUno 286/24, Usuarios 108/36 y Frontend 20/0). Incluye tres casos con navegador Chrome. La verificación focalizada terminó con **22 aprobadas y 0 fallidas**, usando PostgreSQL y MySQL temporales para auditoría, exclusión del Inbox, recuperación de procesos y conservación del PDF. Las tres pruebas de integración de Clientes/Vehículos con RabbitMQ y PostgreSQL temporal también aprobaron. Estos conteos se solapan y no se suman como pruebas únicas.
 
 La demostración real confirmó la orden `45506a0d-d088-418c-8e3b-15f842b09b96`, generó un comprobante de 48 498 bytes y anuló la misma orden. El saldo pasó de **9 a 8 y regresó a 9**; la asignación del mecánico pasó de Asignada a Liberada y volvió a estar disponible. Se conservaron los datos y la identidad de las bitácoras. La comparación SHA256 de **226 archivos fuente del frontend** confirmó que no hubo cambios en la interfaz.
 
@@ -236,7 +236,7 @@ La demostración real confirmó la orden `45506a0d-d088-418c-8e3b-15f842b09b96`,
 
 Repositorio: [AutoTallerPro Microservicios](https://github.com/santiagotorresv/AutoTallerPro-Microservicios).
 
-`microservices/` contiene los seis contextos de negocio, `frontend-app/` las páginas existentes, `gateway/` el proxy, `integraciones/` los contratos y casos de consulta/anulación, `shared/` contratos técnicos, `infra/` los esquemas y el arranque, `tests/` las pruebas y `docs/` las evidencias. Los cambios de cierre se trabajan en `feature/clientes-vehiculos-rabbitmq`. La entrega debe registrar los cambios y abrir el Pull Request hacia `main`; no se supone publicado lo que todavía permanece en el directorio de trabajo.
+`microservices/` contiene los seis contextos de negocio, `frontend-app/` las páginas existentes, `gateway/` el proxy, `integraciones/` los contratos y casos de consulta/anulación, `shared/` contratos técnicos, `infra/` los esquemas y el arranque, `tests/` las pruebas y `docs/` las evidencias. La entrega integrada está en `main`, construida con los Pull Requests #18 a #26; cada rama de trabajo se fusionó mediante su Pull Request.
 
 Los archivos `.env` y `.env.acceso-local` no forman parte del repositorio. En modo nube se usa Neon y Atlas; sus contenedores locales alternativos pueden permanecer detenidos. Cada integrante debe configurar sus credenciales y autorizar su IP actual en Atlas. Que un contenedor esté Running no garantiza por sí solo la conectividad TLS o los permisos de base.
 

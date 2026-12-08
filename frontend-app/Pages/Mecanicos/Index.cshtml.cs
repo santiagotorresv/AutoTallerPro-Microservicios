@@ -24,7 +24,7 @@ public sealed class IndexModel(IConfiguration configuracion) : PageModel
         if (termino?.Trim().Length is not >= 2) return new JsonResult(Array.Empty<object>());
         var resultado = await Api.EnviarAsync<List<MecanicoInput>>(HttpMethod.Get, Ruta + "?buscar=" + Uri.EscapeDataString(termino.Trim()));
         if (!resultado.Exito) return StatusCode(503, new { mensaje = resultado.Error });
-        return new JsonResult((resultado.Valor ?? []).Take(10).Select(x => new { id = x.Id, textoPrincipal = $"{x.Nombres} {x.Apellidos}", textoSecundario = $"CI: {x.Documento} · {x.Especialidad} · {x.Telefono}" }));
+        return new JsonResult((resultado.Valor ?? []).OrderBy(x => $"{x.Nombres} {x.Apellidos}", Alfabetico.Comparador).Take(10).Select(x => new { id = x.Id, textoPrincipal = $"{x.Nombres} {x.Apellidos}", textoSecundario = $"CI: {x.Documento} · {x.Especialidad} · {x.Telefono}" }));
     }
     public Task<IActionResult> OnPostCrearAsync() => GuardarAsync(false);
     public Task<IActionResult> OnPostActualizarAsync() => GuardarAsync(true);

@@ -26,8 +26,8 @@ else
                 <tr>
                     <th scope="col">Orden (ID)</th>
                     <th scope="col">Fecha</th>
-                    <th scope="col">Cliente (ID)</th>
-                    <th scope="col">Vehículo (ID)</th>
+                    <th scope="col">Cliente</th>
+                    <th scope="col">Placa</th>
                     <th scope="col">Servicios y categorías</th>
                     <th scope="col" class="text-end">Total</th>
                     <th scope="col">Estado</th>
@@ -40,8 +40,8 @@ else
                     <tr>
                         <td class="reporte-identificador">@fila.OrdenId</td>
                         <td><time datetime="@fila.Fecha.ToString("O")">@PresentacionOrden.FechaBolivia(fila.Fecha).ToString("dd/MM/yyyy")</time></td>
-                        <td class="reporte-identificador">@fila.ClienteId</td>
-                        <td class="reporte-identificador">@fila.VehiculoId</td>
+                        <td>@(fila.ClienteNombre ?? fila.ClienteId.ToString())</td>
+                        <td>@(fila.Placa ?? fila.VehiculoId.ToString())</td>
                         <td>
                             @if (fila.Servicios is { Count: > 0 })
                             {

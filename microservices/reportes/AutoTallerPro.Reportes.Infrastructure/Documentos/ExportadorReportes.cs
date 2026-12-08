@@ -14,11 +14,11 @@ public sealed class ExportadorReportes(TimeProvider reloj) : IExportadorReportes
         var tabla = new DocumentoReporte("Reporte de órdenes de trabajo", "Órdenes",
             $"{Periodo(datos.Filtro)} · Orden por {(criterio == "total" ? "total" : "fecha")} {(descendente ? "descendente" : "ascendente")}",
             datos.GeneradoPor, FechaBolivia(reloj.GetUtcNow()),
-            [new("Orden (ID)", 28), new("Fecha", 18), new("Cliente (ID)", 28), new("Vehículo (ID)", 28),
+            [new("Orden (ID)", 28), new("Fecha", 18), new("Cliente", 28), new("Placa", 18),
                 new("Servicios y categorías", 45), new("Total", 16, Numerica: true), new("Estado", 17)],
             filas.Select(fila => new object[]
             {
-                fila.OrdenId, FechaBolivia(fila.Fecha).Date, fila.ClienteId, fila.VehiculoId,
+                fila.OrdenId, FechaBolivia(fila.Fecha).Date, fila.ClienteNombre ?? fila.ClienteId.ToString(), fila.Placa ?? fila.VehiculoId.ToString(),
                 string.Join("\n", fila.Servicios.Select(x => $"{x.Nombre} ({x.Categoria})")),
                 fila.Total, fila.Estado.ToString()
             }).ToArray(),
@@ -28,7 +28,7 @@ public sealed class ExportadorReportes(TimeProvider reloj) : IExportadorReportes
 
     public byte[] Servicios(ReporteR3 reporte, DatosExportacion datos)
     {
-        var tabla = new DocumentoReporte("Reporte sumarizado de servicios", "Servicios", Periodo(datos.Filtro),
+        var tabla = new DocumentoReporte("Reporte sumariado de servicios", "Servicios", Periodo(datos.Filtro),
             datos.GeneradoPor, FechaBolivia(reloj.GetUtcNow()),
             [new("Categoría", 35), new("Cantidad", 20, Numerica: true), new("Importe", 24, Numerica: true)],
             reporte.Categorias.Select(x => new object[] { x.Categoria, x.Cantidad, x.Importe }).ToArray(),

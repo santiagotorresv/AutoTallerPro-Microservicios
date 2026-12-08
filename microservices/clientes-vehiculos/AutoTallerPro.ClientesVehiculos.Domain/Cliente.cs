@@ -30,10 +30,14 @@ public sealed class Cliente
             nombres = nombres is null ? null : NormalizarNombre(nombres);
             primerApellido = primerApellido is null ? null : NormalizarNombre(primerApellido);
             segundoApellido = segundoApellido is null ? null : NormalizarNombre(segundoApellido);
-            foreach (var (campo, valor) in new[] { ("nombres", nombres), ("primer_apellido", primerApellido), ("segundo_apellido", segundoApellido) })
+            foreach (var (campo, valor) in new[] { ("nombres", nombres), ("primer_apellido", primerApellido) })
                 if (string.IsNullOrWhiteSpace(valor) || valor.Trim().Length > 100 || !valor.Trim().All(c => char.IsLetter(c) || c == ' '))
-                    return Resultado<Cliente>.Fallo("cliente." + campo, "Los nombres y ambos apellidos son obligatorios, admiten hasta 100 caracteres y solo pueden contener letras y espacios.");
-            nombreLimpio = $"{nombres} {primerApellido} {segundoApellido}";
+                    return Resultado<Cliente>.Fallo("cliente." + campo, "Los nombres y el primer apellido son obligatorios, admiten hasta 100 caracteres y solo pueden contener letras y espacios.");
+            // El segundo apellido es opcional: hay personas con un solo apellido.
+            if (string.IsNullOrWhiteSpace(segundoApellido)) segundoApellido = null;
+            else if (segundoApellido.Trim().Length > 100 || !segundoApellido.Trim().All(c => char.IsLetter(c) || c == ' '))
+                return Resultado<Cliente>.Fallo("cliente.segundo_apellido", "El segundo apellido admite hasta 100 caracteres y solo puede contener letras y espacios.");
+            nombreLimpio = string.Join(" ", new[] { nombres, primerApellido, segundoApellido }.Where(x => !string.IsNullOrWhiteSpace(x)));
             if (!System.Text.RegularExpressions.Regex.IsMatch(ciNit, @"^[0-9]{5,8}(-[0-9][A-Z])?$"))
                 return Resultado<Cliente>.Fallo("cliente.documento", "El CI debe tener entre 5 y 8 dígitos; el complemento opcional debe tener el formato 1A.");
         }

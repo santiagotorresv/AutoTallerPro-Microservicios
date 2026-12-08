@@ -68,7 +68,7 @@ public sealed class CrearModel(IConfiguration configuracion, BorradoresOrden bor
         var resultado = await Catalogos.VehiculosAsync(termino);
         if (!resultado.Exito) return StatusCode(StatusCodes.Status503ServiceUnavailable);
 
-        return new JsonResult((resultado.Valor ?? []).Where(x => x.Activo).Take(10)
+        return new JsonResult((resultado.Valor ?? []).Where(x => x.Activo).OrderBy(x => x.Placa, Alfabetico.Comparador).Take(10)
             .Select(x => new { id = x.Id, textoPrincipal = x.Placa, textoSecundario = x.Descripcion }));
     }
 
@@ -92,7 +92,7 @@ public sealed class CrearModel(IConfiguration configuracion, BorradoresOrden bor
         if (!servicios.Result.Exito || !categorias.Result.Exito) return StatusCode(StatusCodes.Status503ServiceUnavailable);
 
         var nombres = (categorias.Result.Valor ?? []).ToDictionary(x => x.Id, x => x.Nombre);
-        return new JsonResult((servicios.Result.Valor ?? []).Where(x => x.Activo).Take(30).Select(x => new
+        return new JsonResult((servicios.Result.Valor ?? []).Where(x => x.Activo).OrderBy(x => x.Nombre, Alfabetico.Comparador).Take(30).Select(x => new
         {
             id = x.Id,
             textoPrincipal = x.Nombre,
@@ -108,7 +108,7 @@ public sealed class CrearModel(IConfiguration configuracion, BorradoresOrden bor
         var resultado = await Catalogos.MecanicosAsync(termino);
         if (!resultado.Exito) return StatusCode(StatusCodes.Status503ServiceUnavailable);
 
-        return new JsonResult((resultado.Valor ?? []).Where(x => x.Activo).Take(30).Select(x => new
+        return new JsonResult((resultado.Valor ?? []).Where(x => x.Activo).OrderBy(x => x.NombreCompleto, Alfabetico.Comparador).Take(30).Select(x => new
         {
             id = x.Id, textoPrincipal = x.NombreCompleto, textoSecundario = x.Especialidad
         }));
